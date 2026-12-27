@@ -8,7 +8,7 @@ use App\Domain\Refusal\InvalidGuestName;
 
 final class Booking
 {
-    private const HOTEL_TIMEZONE = 'Europe/Paris';
+    public const HOTEL_TIMEZONE = 'Europe/Paris';
 
     private function __construct(
         public readonly string $reference,

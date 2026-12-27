@@ -9,24 +9,31 @@ use PHPUnit\Framework\TestCase;
  */
 final class NoFrameworkLoadedTest extends TestCase
 {
-    public function testTheDomainLoadsNeitherSymfonyNorDoctrine(): void
+    public function testTheCoreLoadsNeitherSymfonyNorDoctrine(): void
     {
-        $root = \dirname(__DIR__, 2).'/src/';
-        $files = new \RegexIterator(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'Domain')), '/\.php$/');
-        $loaded = 0;
-
-        // Charge tout le métier, pour que le résultat ne dépende pas des tests déjà passés.
-        foreach ($files as $file) {
-            self::assertInstanceOf(\SplFileInfo::class, $file);
-            $class = 'App\\'.str_replace('/', '\\', substr($file->getPathname(), \strlen($root), -4));
-            self::assertTrue(class_exists($class), $class);
-            ++$loaded;
+        // Charge tout le métier et les cas d'usage, pour que le résultat ne dépende pas des tests déjà passés.
+        foreach (['Domain', 'Application'] as $layer) {
+            $this->loadAll($layer);
         }
-
-        self::assertGreaterThan(0, $loaded);
 
         $framework = preg_grep('/^(Symfony|Doctrine)\\\\/', [...get_declared_classes(), ...get_declared_interfaces(), ...get_declared_traits()]);
 
         self::assertSame([], array_values((array) $framework));
+    }
+
+    private function loadAll(string $layer): void
+    {
+        $root = \dirname(__DIR__, 2).'/src/';
+        $files = new \RegexIterator(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.$layer)), '/\.php$/');
+        $loaded = 0;
+
+        foreach ($files as $file) {
+            self::assertInstanceOf(\SplFileInfo::class, $file);
+            $class = 'App\\'.str_replace('/', '\\', substr($file->getPathname(), \strlen($root), -4));
+            self::assertTrue(class_exists($class) || interface_exists($class), $class);
+            ++$loaded;
+        }
+
+        self::assertGreaterThan(0, $loaded, $layer);
     }
 }
