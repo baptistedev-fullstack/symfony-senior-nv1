@@ -33,6 +33,15 @@ trait BookingsContract
         self::assertEquals($booking, $bookings->get('REF-1'));
     }
 
+    public function testSavingAnUnknownBookingIsAnError(): void
+    {
+        $bookings = $this->bookings();
+
+        $this->expectException(\LogicException::class);
+
+        $bookings->save(self::booking('REF-1'));
+    }
+
     public function testAnUnknownReferenceGivesNothing(): void
     {
         self::assertNull($this->bookings()->get('REF-1'));

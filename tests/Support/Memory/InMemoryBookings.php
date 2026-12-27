@@ -30,6 +30,10 @@ final class InMemoryBookings implements Bookings
 
     public function save(Booking $booking): void
     {
+        if (!isset($this->bookings[$booking->reference])) {
+            throw new \LogicException('Seule une réservation déjà ajoutée peut être enregistrée.');
+        }
+
         $this->bookings[$booking->reference] = clone $booking;
     }
 

@@ -28,8 +28,8 @@ final readonly class DoctrineBookings implements Bookings
         $this->translator->copy($booking, $record);
 
         try {
-            $this->manager()->wrapInTransaction(function (EntityManagerInterface $manager) use ($record): void {
-                $this->lockRoom($manager, $record->room);
+            $this->manager()->wrapInTransaction(function (EntityManagerInterface $manager) use ($booking, $record): void {
+                $this->lockRoom($manager, $booking->room);
                 $manager->persist($record);
             });
         } catch (DriverException $error) {

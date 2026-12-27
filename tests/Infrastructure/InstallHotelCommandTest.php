@@ -14,6 +14,11 @@ final class InstallHotelCommandTest extends KernelTestCase
     protected function setUp(): void
     {
         $this->command = new CommandTester((new Application(self::bootKernel()))->find('app:hotel:install'));
+        // Une course interrompue peut avoir laissé des lignes. La transaction du test les rend après.
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('DELETE FROM booking');
+        $connection->executeStatement('DELETE FROM room');
+        $connection->executeStatement('DELETE FROM room_category');
     }
 
     public function testTheWholeHotelIsInstalled(): void
