@@ -42,7 +42,15 @@ final class SearchPageTest extends HotelWebTestCase
         yield 'arrivée abc' => ['arrivee=abc'.$tail, 'Date d’arrivée invalide'];
         yield '30 février' => ['arrivee=2027-02-30'.$tail, 'Date d’arrivée invalide'];
         yield 'tableau' => ['arrivee[]='.$tail, 'Date d’arrivée invalide'];
-        yield 'octet nul' => ['arrivee=%00'.$tail, 'Indiquez la date d’arrivée'];
+        yield 'octet nul' => ['arrivee=%00'.$tail, 'Date d’arrivée invalide'];
+        yield 'date suivie de lettres' => ['arrivee=2027-03-12abc'.$tail, 'Date d’arrivée invalide'];
+        yield 'jour avec une lettre' => ['arrivee=2027-03-1x2'.$tail, 'Date d’arrivée invalide'];
+        yield 'date avec une heure' => ['arrivee=2027-03-12%2023:00'.$tail, 'Date d’arrivée invalide'];
+        yield 'date avec une suite' => ['arrivee=2027-03-12/05/01'.$tail, 'Date d’arrivée invalide'];
+        yield 'date sans zéros' => ['arrivee=2027-3-12'.$tail, 'Date d’arrivée invalide'];
+        yield 'date entre espaces' => ['arrivee=%202027-03-12'.$tail, 'Date d’arrivée invalide'];
+        yield 'départ suivi de lettres' => ['arrivee=2027-03-12&depart=2027-03-15abc&personnes=2', 'Date de départ invalide'];
+        yield 'personnes suivies de lettres' => ['arrivee=2027-03-12&depart=2027-03-15&personnes=2abc', 'Nombre de personnes invalide'];
         yield 'UTF-8 invalide' => ['arrivee=%FF%FE'.$tail, 'Date d’arrivée invalide'];
         yield 'année démesurée' => ['arrivee=999999999-01-01'.$tail, 'Date d’arrivée invalide'];
         yield 'arrivée absente' => ['depart=2027-03-15&personnes=2', 'Indiquez la date d’arrivée'];
@@ -66,6 +74,41 @@ final class SearchPageTest extends HotelWebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString($expectedMessage, $this->page());
         self::assertSelectorNotExists('table');
+    }
+
+    /**
+     * Des noms que le générateur d'adresses de Symfony comprend à sa façon.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function reservedParameters(): iterable
+    {
+        yield '_query texte' => ['_query=x'];
+        yield '_query tableau' => ['_query[personnes]=4'];
+        yield '_fragment' => ['_fragment[]=x'];
+        yield '_locale' => ['_locale[]=x'];
+        yield 'category' => ['category[]=x'];
+        yield 'paramètre inconnu' => ['utm_source=x'];
+    }
+
+    #[DataProvider('reservedParameters')]
+    public function testAnAddedParameterNeverReachesTheLinks(string $added): void
+    {
+        $this->client->request('GET', '/?'.self::STAY.'&'.$added);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('/reserver/double?'.self::STAY, $this->client->getCrawler()->selectLink('Réserver')->first()->attr('href'));
+    }
+
+    public function testTheTableKeepsItsStructureOnASmallScreen(): void
+    {
+        $this->client->request('GET', '/?'.self::STAY);
+
+        // Sur petit écran, la feuille de style change « display » : les rôles explicites gardent le tableau.
+        foreach (['table[role="table"]', 'thead[role="rowgroup"]', 'tbody[role="rowgroup"] tr[role="row"] th[role="rowheader"]', 'th[role="columnheader"]', 'td[role="cell"]'] as $selector) {
+            self::assertSelectorExists($selector);
+        }
+        self::assertSelectorNotExists('tr:not([role]), th:not([role]), td:not([role])');
     }
 
     public function testAnErrorIsTiedToItsFieldAndTheInputIsKept(): void

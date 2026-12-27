@@ -47,6 +47,11 @@ final readonly class RedactSecrets
                 'class' => $value::class,
                 'message' => self::redact($value->getMessage()),
                 'file' => $value->getFile().':'.$value->getLine(),
+                // Les arguments sont retirés : ils portent le nom et la référence.
+                'trace' => array_map(
+                    static fn (array $frame): array => array_intersect_key($frame, ['file' => 0, 'line' => 0, 'class' => 0, 'function' => 0]),
+                    $value->getTrace(),
+                ),
                 'previous' => self::clean($value->getPrevious()),
             ],
             $value instanceof \Stringable => self::redact((string) $value),

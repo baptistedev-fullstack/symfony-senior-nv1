@@ -30,5 +30,9 @@ final class EntryPointsTest extends TestCase
         $code = (string) file_get_contents($file);
 
         self::assertDoesNotMatchRegularExpression('/App\\\\Application\\\\Port|App\\\\Infrastructure\\\\Persistence|Doctrine\\\\ORM|Doctrine\\\\Persistence/', $code);
+        // Pas de SQL non plus. La seule exception : le contrôle « prêt » demande si la base répond.
+        if (!str_ends_with($file, 'Web/HealthController.php')) {
+            self::assertDoesNotMatchRegularExpression('/Doctrine\\\\DBAL/', $code);
+        }
     }
 }

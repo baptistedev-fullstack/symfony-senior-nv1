@@ -86,7 +86,7 @@ final class BookingController extends AbstractController
             'form' => $form,
             'offer' => $offer,
             'stay' => $stay,
-            'query' => $request->query->all(),
+            'query' => SearchType::query($stay),
             'error' => null === $refusal ? null : RefusalMessages::for($refusal),
         ], $status);
     }
@@ -119,7 +119,18 @@ final class BookingController extends AbstractController
     // @phpstan-ignore method.unused
     private static function clientAddress(mixed $arguments, Request $request): string
     {
-        return (string) $request->getClientIp();
+        $address = (string) $request->getClientIp();
+        $bytes = filter_var($address, \FILTER_VALIDATE_IP) ? (string) inet_pton($address) : '';
+        if (16 !== \strlen($bytes)) {
+            return $address;
+        }
+        // ::ffff:a.b.c.d est une IPv4 : regroupée par /64, toutes les IPv4 partageraient un compte.
+        if (str_starts_with($bytes, str_repeat("\0", 10)."\xff\xff")) {
+            return (string) inet_ntop(substr($bytes, 12));
+        }
+
+        // Une personne dispose souvent d'un /64 entier, et pourrait changer d'adresse à chaque envoi.
+        return (string) inet_ntop(substr($bytes, 0, 8).str_repeat("\0", 8));
     }
 
     private function find(string $reference): Booking

@@ -5,5 +5,6 @@ rate_limiter:
         policy: sliding_window
         limit: '%env(int:BOOKING_LIMIT)%'
         interval: '1 hour'
-        # Pas de composant Lock : les compteurs sont dans PostgreSQL et une course ne laisse passer qu'une demande de plus.
+        # Pas de composant Lock : des envois simultanés lisent le même compteur, peuvent tous passer et ne compter que
+        # pour un. Accepté : la limite ne fait que freiner.
         lock_factory: null

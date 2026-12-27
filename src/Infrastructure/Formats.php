@@ -34,6 +34,18 @@ final class Formats
         return $reference;
     }
 
+    /**
+     * AAAA-MM-JJ exactement, sinon rien : PHP seul ferait du 30 février le 2 mars, et ignorerait ce qui suit.
+     */
+    public static function parseDate(string $typed): ?\DateTimeImmutable
+    {
+        $date = 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/D', $typed)
+            ? \DateTimeImmutable::createFromFormat('!Y-m-d', $typed, new \DateTimeZone('UTC'))
+            : false;
+
+        return false !== $date && $date->format('Y-m-d') === $typed ? $date : null;
+    }
+
     public static function euros(Money $money): string
     {
         return (string) (new \NumberFormatter('fr_FR', \NumberFormatter::CURRENCY))->formatCurrency($money->cents / 100, 'EUR');

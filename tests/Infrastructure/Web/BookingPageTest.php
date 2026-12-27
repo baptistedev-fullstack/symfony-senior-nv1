@@ -103,6 +103,79 @@ final class BookingPageTest extends HotelWebTestCase
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function inexactDates(): iterable
+    {
+        yield 'lettres après' => ['2027-03-12abc'];
+        yield 'lettre dans le jour' => ['2027-03-1x2'];
+        yield 'avec une heure' => ['2027-03-12%2023:00'];
+        yield 'sans zéros' => ['2027-3-12'];
+    }
+
+    #[DataProvider('inexactDates')]
+    public function testAnInexactDateBooksNothing(string $date): void
+    {
+        $url = '/reserver/double?arrivee='.$date.'&depart=2027-03-15&personnes=2';
+
+        $this->client->request('GET', $url);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Date d’arrivée invalide', $this->page());
+
+        $this->client->request('POST', $url, ['reservation' => ['nom' => 'Ada Martin', '_token' => 'csrf-token']], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([], self::bookings());
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function refusedPagesWithAddedParameters(): iterable
+    {
+        foreach (['_query=x', '_query[personnes]=4', '_fragment[]=x', '_locale[]=x'] as $added) {
+            yield 'trop petite, '.$added => ['/reserver/simple?'.self::STAY.'&'.$added, 422];
+            yield 'complète, '.$added => ['/reserver/suite?'.self::STAY.'&'.$added, 409];
+        }
+    }
+
+    #[DataProvider('refusedPagesWithAddedParameters')]
+    public function testAnAddedParameterNeverReachesTheLinkToANewSearch(string $url, int $status): void
+    {
+        $this->bookAndGetAddress('suite');
+
+        $this->client->request('GET', $url);
+
+        self::assertResponseStatusCodeSame($status);
+        self::assertSame('/?'.self::STAY, $this->client->getCrawler()->selectLink('Chercher aux mêmes dates')->attr('href'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, bool}>
+     */
+    public static function addressPairs(): iterable
+    {
+        yield 'même /64' => ['2001:db8:1:2::1', '2001:db8:1:2:ffff:ffff:ffff:ffff', true];
+        yield 'deux /64' => ['2001:db8:1:2::1', '2001:db8:1:3::1', false];
+        yield 'IPv4 entière' => ['192.0.2.7', '192.0.2.8', false];
+        yield 'IPv4 écrite en IPv6' => ['192.0.2.7', '::ffff:192.0.2.7', true];
+        yield 'deux IPv4 écrites en IPv6' => ['::ffff:192.0.2.7', '::ffff:192.0.2.8', false];
+    }
+
+    #[DataProvider('addressPairs')]
+    public function testTheLimitFollowsTheNetworkOfTheVisitor(string $first, string $second, bool $shared): void
+    {
+        $url = '/reserver/double?'.self::STAY;
+        for ($i = 0; $i < 10; ++$i) {
+            $this->client->request('POST', $url, server: ['REMOTE_ADDR' => $first]);
+            self::assertResponseIsSuccessful();
+        }
+
+        $this->client->request('POST', $url, server: ['REMOTE_ADDR' => $second]);
+
+        self::assertResponseStatusCodeSame($shared ? 429 : 200);
+    }
+
+    /**
      * @return iterable<string, array{string, string}>
      */
     public static function unknownAddresses(): iterable
@@ -182,6 +255,7 @@ final class BookingPageTest extends HotelWebTestCase
         self::assertStringContainsString('broken', $log, 'Le journal a bien reçu l’erreur.');
         self::assertStringContainsString('Matched route', $log);
         self::assertStringContainsString('/reservations/…', $log);
+        self::assertStringContainsString('"function":"save"', $log, 'La pile d’appels aide à déboguer.');
         $this->assertNothingSecretIn($log, $reference);
     }
 

@@ -15,24 +15,25 @@
         {% if offers is empty %}
             <p>Aucune chambre libre pour ce séjour.</p>
         {% else %}
-            <table>
-                <thead>
-                    <tr>
-                        <th scope="col">Catégorie</th>
-                        <th scope="col">Capacité</th>
-                        <th scope="col">Séjour</th>
-                        <th scope="col">Total</th>
-                        <th scope="col"><span class="hidden">Action</span></th>
+            {# Les rôles redisent la structure : sur petit écran, la feuille de style change « display ». #}
+            <table role="table">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Catégorie</th>
+                        <th scope="col" role="columnheader">Capacité</th>
+                        <th scope="col" role="columnheader">Séjour</th>
+                        <th scope="col" role="columnheader">Total</th>
+                        <th scope="col" role="columnheader"><span class="hidden">Action</span></th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     {% for offer in offers %}
-                        <tr>
-                            <th scope="row">{{ offer.category.name }}</th>
-                            <td>{{ offer.category.capacity }} pers.</td>
-                            <td>{{ offer.nights }} nuit{{ offer.nights > 1 ? 's' }}</td>
-                            <td>{{ (offer.total.cents / 100)|format_currency('EUR') }}</td>
-                            <td><a href="{{ path('app_book', query|merge({category: offer.category.code})) }}" aria-label="Réserver : {{ offer.category.name }}">Réserver</a></td>
+                        <tr role="row">
+                            <th scope="row" role="rowheader">{{ offer.category.name }}</th>
+                            <td role="cell">{{ offer.category.capacity }} pers.</td>
+                            <td role="cell">{{ offer.nights }} nuit{{ offer.nights > 1 ? 's' }}</td>
+                            <td role="cell">{{ (offer.total.cents / 100)|format_currency('EUR') }}</td>
+                            <td role="cell"><a href="{{ path('app_book', query|merge({category: offer.category.code})) }}" aria-label="Réserver : {{ offer.category.name }}">Réserver</a></td>
                         </tr>
                     {% endfor %}
                 </tbody>

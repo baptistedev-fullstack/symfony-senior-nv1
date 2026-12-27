@@ -17,7 +17,8 @@ table { width: 100%; border-collapse: collapse; }
 th, td { border-bottom: 1px solid #6b7686; padding: .5rem .25rem; text-align: left; }
 .reference { font-family: ui-monospace, monospace; }
 
-/* Sur un petit écran, chaque offre devient un bloc : cinq colonnes ne tiennent pas dans 320 px. */
+/* Sur un petit écran, chaque offre devient un bloc : cinq colonnes ne tiennent pas dans 320 px. « display » peut faire
+   perdre le tableau aux lecteurs d'écran : les rôles écrits dans search.html.twig le gardent. */
 @media (max-width: 30rem) {
     thead { position: absolute; left: -999rem; }
     table, tbody, tr, th, td { display: block; }

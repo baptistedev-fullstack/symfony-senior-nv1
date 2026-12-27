@@ -34,9 +34,11 @@ final class SearchController extends AbstractController
         $form->handleRequest($request);
 
         $offers = null;
+        $query = [];
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var array{arrivee: \DateTimeImmutable, depart: \DateTimeImmutable, personnes: int} $stay */
             $stay = $form->getData();
+            $query = SearchType::query($stay);
 
             try {
                 $offers = ($this->search)($stay['arrivee'], $stay['depart'], $stay['personnes']);
@@ -53,6 +55,6 @@ final class SearchController extends AbstractController
         }
 
         // render() répond 422 quand le formulaire a une erreur.
-        return $this->render('search.html.twig', ['form' => $form, 'offers' => $offers, 'query' => $request->query->all()]);
+        return $this->render('search.html.twig', ['form' => $form, 'offers' => $offers, 'query' => $query]);
     }
 }
