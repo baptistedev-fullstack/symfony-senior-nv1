@@ -8,8 +8,6 @@ services:
     image: senior-nv1-dev
     volumes:
       - .:/app
-    environment:
-      DATABASE_URL: "postgresql://app:app@database:5432/app?serverVersion=16&charset=utf8"
     depends_on:
       database:
         condition: service_healthy

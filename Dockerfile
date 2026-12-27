@@ -7,7 +7,6 @@ RUN install-php-extensions intl pdo_pgsql opcache
 
 WORKDIR /app
 
-
 # Développement et CI. Le code n'est pas copié : Compose le monte en volume.
 FROM base AS dev
 

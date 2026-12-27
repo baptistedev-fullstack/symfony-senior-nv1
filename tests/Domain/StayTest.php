@@ -47,6 +47,17 @@ final class StayTest extends TestCase
         self::assertSame($departure, $stay->departure->format('Y-m-d'));
     }
 
+    public function testAYearAfterALeapDayEndsOnTheFirstOfMarch(): void
+    {
+        $leapDay = self::day('2028-02-29');
+
+        self::assertSame(1, Stay::request(self::day('2029-03-01'), self::day('2029-03-02'), $leapDay)->nights());
+
+        $this->expectException(ArrivalTooFar::class);
+
+        Stay::request(self::day('2029-03-02'), self::day('2029-03-03'), $leapDay);
+    }
+
     public function testTheDayIsKeptAtMidnightUtc(): void
     {
         $paris = new \DateTimeZone('Europe/Paris');
@@ -73,10 +84,10 @@ final class StayTest extends TestCase
     {
         $paris = new \DateTimeZone('Europe/Paris');
         $spring = Stay::restore(new \DateTimeImmutable('2027-03-27', $paris), new \DateTimeImmutable('2027-03-29', $paris));
-        $autumn = Stay::restore(new \DateTimeImmutable('2027-10-30', $paris), new \DateTimeImmutable('2027-10-31', $paris));
+        $autumn = Stay::restore(new \DateTimeImmutable('2027-10-30', $paris), new \DateTimeImmutable('2027-11-01', $paris));
 
         self::assertSame(2, $spring->nights());
-        self::assertSame(1, $autumn->nights());
+        self::assertSame(2, $autumn->nights());
     }
 
     public function testDepartureDayDoesNotOverlap(): void

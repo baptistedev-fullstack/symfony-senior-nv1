@@ -49,6 +49,9 @@ final class BookingTest extends TestCase
         yield 'deux caractères' => ['Li', 'Li'];
         yield 'cent caractères accentués' => [str_repeat('é', 100), str_repeat('é', 100)];
         yield 'espaces des bords' => ["  \t Ada Martin \u{A0}\n", 'Ada Martin'];
+        // Ces deux caractères invisibles font partie de l'orthographe de certaines écritures.
+        yield 'antiliant sans chasse' => ["می\u{200C}خواه", "می\u{200C}خواه"];
+        yield 'liant sans chasse' => ["क्\u{200D}ष", "क्\u{200D}ष"];
     }
 
     #[DataProvider('acceptedNames')]
@@ -71,6 +74,14 @@ final class BookingTest extends TestCase
         yield 'UTF-8 invalide' => ["Ada \xC3\x28"];
         // mb_trim remplacerait l'octet par « ? » : il faut refuser avant de retirer les espaces.
         yield 'UTF-8 invalide entre des espaces' => [" Ada \xC3\x28 "];
+        // Un sens d'écriture forcé ou un caractère invisible tromperait la lecture du nom.
+        yield 'sens d’écriture inversé' => ["Ada \u{202E}nitraM"];
+        yield 'espace sans chasse' => ["Ada\u{200B}Martin"];
+        yield 'trait d’union conditionnel' => ["Ada\u{AD}Martin"];
+        yield 'seulement des liants' => ["\u{200C}\u{200D}"];
+        yield 'seulement des signes combinants invisibles' => ["\u{34F}\u{34F}"];
+        yield 'seulement des remplissages hangul' => ["\u{3164}\u{3164}"];
+        yield 'seulement des cellules braille vides' => ["\u{2800}\u{2800}"];
     }
 
     #[DataProvider('refusedNames')]

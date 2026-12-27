@@ -7,6 +7,7 @@
         "php": ">=8.5.14",
         "ext-ctype": "*",
         "ext-iconv": "*",
+        "ext-mbstring": "*",
         "doctrine/doctrine-bundle": "^3.4",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",
@@ -25,8 +26,7 @@
         "symfony/validator": "8.2.*",
         "symfony/yaml": "8.2.*",
         "twig/extra-bundle": "^3.32",
-        "twig/intl-extra": "^3.32",
-        "ext-mbstring": "*"
+        "twig/intl-extra": "^3.32"
     },
     "require-dev": {
         "dama/doctrine-test-bundle": "^8.8",

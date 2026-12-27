@@ -116,6 +116,15 @@ final class Booking
         if (1 !== preg_match('/^\P{Cc}{2,100}$/u', $name)) {
             throw new InvalidGuestName();
         }
+        // Les caractères de format (Cf) masquent du texte ou en inversent le sens. Seuls les liants
+        // U+200C et U+200D sont gardés : certaines écritures en ont besoin.
+        if (1 === preg_match('/[^\P{Cf}\x{200C}\x{200D}]/u', $name)) {
+            throw new InvalidGuestName();
+        }
+        // Au moins une lettre, un chiffre, un signe ou un symbole, hors ceux qui s'affichent en blanc.
+        if (1 !== preg_match('/(?![\x{115F}\x{1160}\x{2800}\x{3164}\x{FFA0}])[\p{L}\p{N}\p{P}\p{S}]/u', $name)) {
+            throw new InvalidGuestName();
+        }
 
         return $name;
     }
