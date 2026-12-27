@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rechercher une chambre{% endblock %}
+
+{% block body %}
+    <h1>Rechercher une chambre</h1>
+
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button type="submit">Rechercher</button>
+    {{ form_end(form) }}
+
+    {% if offers is not null %}
+        <h2>Chambres libres</h2>
+        {% if offers is empty %}
+            <p>Aucune chambre libre pour ce séjour.</p>
+        {% else %}
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Catégorie</th>
+                        <th scope="col">Capacité</th>
+                        <th scope="col">Séjour</th>
+                        <th scope="col">Total</th>
+                        <th scope="col"><span class="hidden">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for offer in offers %}
+                        <tr>
+                            <th scope="row">{{ offer.category.name }}</th>
+                            <td>{{ offer.category.capacity }} pers.</td>
+                            <td>{{ offer.nights }} nuit{{ offer.nights > 1 ? 's' }}</td>
+                            <td>{{ (offer.total.cents / 100)|format_currency('EUR') }}</td>
+                            <td><a href="{{ path('app_book', query|merge({category: offer.category.code})) }}" aria-label="Réserver : {{ offer.category.name }}">Réserver</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    {% endif %}
+{% endblock %}

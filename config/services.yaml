@@ -31,9 +31,5 @@ when@test:
         _defaults:
             autowire: true
 
-        # Publics pour que les tests les prennent dans le conteneur, et que lint:container vérifie leurs
-        # arguments : Symfony retire un service privé que rien n'utilise.
-        App\Application\BookRoom: { public: true }
-        App\Application\CancelBooking: { public: true }
-        App\Application\SearchAvailability: { public: true }
-        App\Application\ViewBooking: { public: true }
+        # Les tests lisent ici tout ce qui part au journal.
+        Monolog\Handler\TestHandler: { public: true }
