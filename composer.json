@@ -42,7 +42,8 @@
         "symfony/browser-kit": "8.2.*",
         "symfony/css-selector": "8.2.*",
         "symfony/maker-bundle": "^1.68",
-        "symfony/phpunit-bridge": "^8.2"
+        "symfony/phpunit-bridge": "^8.2",
+        "symfony/process": "8.2.*"
     },
     "config": {
         "allow-plugins": {
@@ -92,13 +93,22 @@
             "@auto-scripts"
         ],
         "test:domaine": "phpunit -c phpunit.domain.xml",
-        "test": "phpunit",
+        "test:base": [
+            "@php bin/console doctrine:database:create --env=test --if-not-exists",
+            "@php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration",
+            "@php bin/console doctrine:schema:validate --env=test"
+        ],
+        "test": [
+            "@test:base @no_additional_args",
+            "phpunit"
+        ],
         "architecture": "deptrac analyse --no-cache --no-progress --fail-on-uncovered --report-uncovered",
         "mutation": "infection --configuration=infection/infection.json5 --threads=4 --no-progress --show-mutations=max",
         "qualite": [
             "php-cs-fixer check --diff",
             "@php bin/console lint:yaml config --parse-tags",
             "@php bin/console lint:container",
+            "@php bin/console lint:container --env=test",
             "phpstan analyse --no-progress",
             "@architecture"
         ]

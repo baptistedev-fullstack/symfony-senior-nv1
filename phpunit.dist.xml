@@ -45,6 +45,8 @@
     </source>
 
     <extensions>
+        <!-- Chaque test se passe dans une transaction, annulée à la fin. -->
+        <bootstrap class="DAMA\DoctrineTestBundle\PHPUnit\PHPUnitExtension" />
         <bootstrap class="Symfony\Bridge\PhpUnit\SymfonyExtension">
             <parameter name="clock-mock-namespaces" value="App" />
             <parameter name="dns-mock-namespaces" value="App" />
