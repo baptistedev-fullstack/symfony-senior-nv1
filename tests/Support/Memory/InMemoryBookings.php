@@ -17,6 +17,10 @@ final class InMemoryBookings implements Bookings
 
     public function add(Booking $booking): void
     {
+        // Comme la clé primaire en base.
+        if (isset($this->bookings[$booking->reference])) {
+            throw new \LogicException('Cette référence existe déjà.');
+        }
         if (!$booking->isCancelled() && \in_array($booking->room, $this->takenRooms($booking->stay), true)) {
             throw new RoomAlreadyTaken();
         }

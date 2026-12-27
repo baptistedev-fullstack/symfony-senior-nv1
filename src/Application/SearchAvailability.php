@@ -4,7 +4,7 @@ namespace App\Application;
 
 use App\Application\Port\Bookings;
 use App\Application\Port\Rooms;
-use App\Domain\Booking;
+use App\Domain\HotelTime;
 use App\Domain\Refusal\NoGuest;
 use App\Domain\Stay;
 use Psr\Clock\ClockInterface;
@@ -27,9 +27,7 @@ final readonly class SearchAvailability
             throw new NoGuest();
         }
 
-        // « Aujourd'hui » est le jour à l'hôtel, pas celui du serveur.
-        $today = $this->clock->now()->setTimezone(new \DateTimeZone(Booking::HOTEL_TIMEZONE));
-        $stay = Stay::request($arrival, $departure, $today);
+        $stay = Stay::request($arrival, $departure, HotelTime::today($this->clock->now()));
         $taken = $this->bookings->takenRooms($stay);
 
         $available = [];
@@ -38,7 +36,7 @@ final readonly class SearchAvailability
                 continue;
             }
 
-            $available[] = new AvailableCategory($category, $stay->nights(), $category->nightlyPrice->times($stay->nights()));
+            $available[] = new AvailableCategory($category, $stay->nights(), $category->priceFor($stay));
         }
 
         return $available;

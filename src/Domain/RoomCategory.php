@@ -24,4 +24,9 @@ final readonly class RoomCategory
             throw new TooManyGuests();
         }
     }
+
+    public function priceFor(Stay $stay): Money
+    {
+        return $this->nightlyPrice->times($stay->nights());
+    }
 }

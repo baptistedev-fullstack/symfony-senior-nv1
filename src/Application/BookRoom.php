@@ -9,6 +9,7 @@ use App\Application\Port\Rooms;
 use App\Application\Refusal\NoRoomLeft;
 use App\Application\Refusal\UnknownCategory;
 use App\Domain\Booking;
+use App\Domain\HotelTime;
 use App\Domain\Stay;
 use Psr\Clock\ClockInterface;
 
@@ -25,7 +26,7 @@ final readonly class BookRoom
     public function __invoke(BookingRequest $request): Booking
     {
         $now = $this->clock->now();
-        $stay = Stay::request($request->arrival, $request->departure, $now->setTimezone(new \DateTimeZone(Booking::HOTEL_TIMEZONE)));
+        $stay = Stay::request($request->arrival, $request->departure, HotelTime::today($now));
         $category = $this->rooms->category($request->categoryCode) ?? throw new UnknownCategory();
 
         $free = array_diff($this->rooms->numbersIn($category->code), $this->bookings->takenRooms($stay));

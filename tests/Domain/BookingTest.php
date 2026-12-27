@@ -78,6 +78,8 @@ final class BookingTest extends TestCase
         yield 'sens d’écriture inversé' => ["Ada \u{202E}nitraM"];
         yield 'espace sans chasse' => ["Ada\u{200B}Martin"];
         yield 'trait d’union conditionnel' => ["Ada\u{AD}Martin"];
+        yield 'séparateur de ligne' => ["Ada\u{2028}Martin"];
+        yield 'séparateur de paragraphe' => ["Ada\u{2029}Martin"];
         yield 'seulement des liants' => ["\u{200C}\u{200D}"];
         yield 'seulement des signes combinants invisibles' => ["\u{34F}\u{34F}"];
         yield 'seulement des remplissages hangul' => ["\u{3164}\u{3164}"];

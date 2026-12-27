@@ -8,8 +8,6 @@ use App\Domain\Refusal\InvalidGuestName;
 
 final class Booking
 {
-    public const HOTEL_TIMEZONE = 'Europe/Paris';
-
     private function __construct(
         public readonly string $reference,
         public readonly int $room,
@@ -42,7 +40,7 @@ final class Booking
             self::guestName($guestName),
             $guests,
             // Le total est figé ici : un changement de tarif ne le modifie plus.
-            $category->nightlyPrice->times($stay->nights()),
+            $category->priceFor($stay),
             self::instant($now),
             null,
         );
@@ -100,9 +98,7 @@ final class Booking
     public function cancellationDeadline(): \DateTimeImmutable
     {
         // L'heure est posée dans le fuseau de l'hôtel : retirer 48 heures serait faux au changement d'heure.
-        $arrivalDay = new \DateTimeImmutable($this->stay->arrival->format('Y-m-d'), new \DateTimeZone(self::HOTEL_TIMEZONE));
-
-        return self::instant($arrivalDay->modify('-2 days')->setTime(15, 0));
+        return self::instant(HotelTime::on($this->stay->arrival->modify('-2 days'), 15));
     }
 
     private static function guestName(string $name): string
@@ -112,8 +108,9 @@ final class Booking
         }
 
         $name = mb_trim($name);
-        // \P{Cc} : tout sauf les caractères de contrôle, que la base ne saurait pas tous enregistrer.
-        if (1 !== preg_match('/^\P{Cc}{2,100}$/u', $name)) {
+        // Ni caractère de contrôle (Cc), que la base ne saurait pas tous enregistrer, ni séparateur de
+        // ligne (Zl) ou de paragraphe (Zp) : un nom tient sur une ligne.
+        if (1 !== preg_match('/^[^\p{Cc}\p{Zl}\p{Zp}]{2,100}$/u', $name)) {
             throw new InvalidGuestName();
         }
         // Les caractères de format (Cf) masquent du texte ou en inversent le sens. Seuls les liants
