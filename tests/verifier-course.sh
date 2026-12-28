@@ -4,6 +4,8 @@
 cd "$(dirname "$0")/.."
 source tests/commun.sh
 preparer senior-nv1-course "${1:-}"
+# k6 joint le site par le nom de son service, dans le réseau de Compose : c'est alors l'hôte du site.
+export SITE_URL=http://app:8080
 # Toutes les demandes viennent de la même adresse.
 export BOOKING_LIMIT=100000
 
@@ -45,8 +47,7 @@ for course in $(seq "$courses"); do
     depart="$(sql "SELECT current_date + $((course * 30 + 2))")"
     retenir_les_ecritures > "$dossier/retenue" 2>&1 &
     retenue=$!
-    # Dans le réseau de Compose, k6 joint le site directement.
-    lancer -i --network "${projet}_default" -e SITE=http://app:8080 -e "ARRIVEE=$arrivee" -e "DEPART=$depart" "$k6" run --quiet - \
+    lancer -i --network "${projet}_default" -e "SITE=$SITE_URL" -e "ARRIVEE=$arrivee" -e "DEPART=$depart" "$k6" run --quiet - \
         < tests/charge/derniere-chambre.js > "$dossier/k6" 2>&1 \
         || echec "course $course, arrivée le $arrivee" "$(tail -n 5 "$dossier/k6")" "interblocages : $(journal_contient 'deadlock detected')"
     wait "$retenue" || echec "course $course : les demandes n’ont pas attendu leur tour" "$(cat "$dossier/retenue")"

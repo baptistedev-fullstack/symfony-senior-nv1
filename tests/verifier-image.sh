@@ -115,6 +115,18 @@ adresse="$(entete Location)"
 reference="${adresse#/reservations/}"
 verifier 'référence en base' "$(printf '%s' "$reference" | tr -d -)" "$(sql 'SELECT reference FROM booking')"
 
+echo '== Hôte étranger'
+# Un site malveillant fait pointer son nom vers 127.0.0.1 : son Origin est alors identique à l'hôte.
+pirate=(--header 'Host: pirate.example:8080')
+demander "$adresse" "${pirate[@]}"
+verifier 'lecture par un hôte étranger' 400 "$statut"
+! grep -q "$nom" "$dossier/corps" || echec 'un hôte étranger lit la réservation'
+# Assez de demandes pour passer par tous les processus : chacun garde l'application en mémoire.
+verifier 'chaque processus refuse' '100 400' "$(curl --silent --parallel --output /dev/null --write-out '%{http_code}\n' \
+    "${pirate[@]}" "$site/sante/vivant?[1-100]" | sort | uniq -c | xargs)"
+demander "$adresse" --header "Host: localhost:${site##*:}"
+verifier 'localhost est accepté' 200 "$statut"
+
 echo '== Conteneur recréé'
 dc logs --no-color > "$dossier/journaux"
 avant="$(dc ps -q app)"
@@ -125,6 +137,8 @@ demarrer --force-recreate
 demander "$adresse"
 verifier 'la réservation est toujours là' 200 "$statut"
 contient 'la réservation est au même nom' "$nom" "$(cat "$dossier/corps")"
+demander "$adresse" "${pirate[@]}" --header 'X-Forwarded-Host: 127.0.0.1'
+verifier 'hôte étranger, bon nom annoncé par le proxy' 400 "$statut"
 reserver 'Autre Personne'
 verifier 'troisième envoi, encore permis' 303 "$statut"
 reserver 'Autre Personne'

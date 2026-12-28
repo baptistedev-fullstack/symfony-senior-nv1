@@ -67,7 +67,7 @@ Ce que lit `compose.prod.yaml`, depuis le fichier `../hotel.env` du [README](../
 | `POSTGRES_PASSWORD` | **obligatoire** | Le mot de passe de la base, en lettres et chiffres : `openssl rand -hex 24` |
 | `IMAGE` | `ghcr.io/baptistedev-fullstack/symfony-senior-nv1:latest` | L'image à lancer |
 | `APP_PORT` | `8080` | Le port sur votre machine |
-| `SITE_URL` | `http://127.0.0.1:${APP_PORT:-8080}` | L'adresse publique du site |
+| `SITE_URL` | `http://127.0.0.1:${APP_PORT:-8080}` | L'adresse publique du site. Tout autre hôte est refusé, sauf les deux adresses locales |
 | `SYMFONY_TRUSTED_PROXIES` | aucune | L'adresse du proxy, obligatoire si `SITE_URL` est en `https` |
 | `BOOKING_LIMIT` | `10` | Envois du formulaire par heure et par adresse IP |
 | `PROD_DATABASE_URL` | `postgresql://app:${POSTGRES_PASSWORD}@database:5432/app?serverVersion=16&charset=utf8` | L'adresse complète de la base |
@@ -94,16 +94,52 @@ Démarrage refusé, l’environnement du conteneur n’est pas bon.
 
 Mieux vaut un site qui ne démarre pas qu'un site mal réglé. Le script refuse aussi un secret écrit dans le dépôt, car il est public. Il ne répète jamais une valeur : elle finirait dans les journaux.
 
+## L'hôte est contrôlé
+
+Le site n'écoute que sur votre machine (`127.0.0.1`). On pourrait croire que cela suffit. Non : **votre navigateur est aussi sur votre machine**, et il ouvre des pages venues d'ailleurs.
+
+L'attaque s'appelle le ***DNS rebinding***, ou « changement d'adresse ». Le DNS est l'annuaire qui donne l'adresse d'un nom.
+
+1. Vous ouvrez une page piégée, sur `pirate.example:8080`, le même port que votre site.
+2. Son auteur change l'annuaire : `pirate.example` désigne maintenant `127.0.0.1`.
+3. Pour le navigateur, rien n'a changé : même nom, donc même site. La page a le droit de lire les réponses.
+4. Ces réponses viennent maintenant de votre site d'hôtel.
+
+La protection contre les formulaires d'un autre site n'y voit rien : l'origine annoncée et l'hôte demandé portent le même nom, `pirate.example`. La page pourrait donc aussi réserver.
+
+Le navigateur écrit dans l'en-tête `Host` le nom qu'il croit visiter. [framework.yaml](../config/packages/framework.yaml) n'accepte que celui de `SITE_URL` et les deux adresses locales :
+
+```yaml
+trusted_hosts: ['%env(host_pattern:DEFAULT_URI)%', '^127\.0\.0\.1$', '^localhost$']
+```
+
+Tout autre nom reçoit une erreur 400. Pour voir la différence :
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/sante/pret
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: pirate.example' http://127.0.0.1:8080/sante/pret
+```
+
+La première ligne répond `200`, la seconde `400`.
+
+- **Un site servi sous deux noms** doit déclarer le second dans `config/packages/framework.yaml` : `SITE_URL` n'en porte qu'un.
+- **Les fichiers de `public/`, comme `style.css`, répondent à tous les hôtes.** Caddy les sert sans passer par Symfony. Ils sont publics, il n'y a rien à y lire.
+
 ## Derrière un proxy HTTPS
 
 Le conteneur ne parle que HTTP. Sur internet, un **proxy** se place devant lui : il reçoit les visiteurs en HTTPS et transmet leurs demandes. Pour le conteneur, toutes viennent alors de l'adresse du proxy.
 
 - `SITE_URL` donne l'adresse publique, en `https://`.
-- `SYMFONY_TRUSTED_PROXIES` donne l'adresse ou le sous-réseau exact du proxy. Symfony croit alors les en-têtes `X-Forwarded-*`, où le proxy écrit l'adresse du visiteur.
+- `SYMFONY_TRUSTED_PROXIES` donne l'adresse ou le sous-réseau exact du proxy. Symfony croit alors ses en-têtes `X-Forwarded-For` (l'adresse du visiteur), `X-Forwarded-Proto` et `X-Forwarded-Port`.
 
 Sans la seconde, **le conteneur refuse de démarrer** si l'adresse est en `https` : tous les visiteurs partageraient une seule limite d'envois. Il refuse aussi un sous-réseau `/0`, qui ferait confiance à tout le monde : chacun pourrait alors s'inventer une adresse IP.
 
-Le proxy doit **remplacer** les en-têtes `X-Forwarded-*` reçus du visiteur, et non les compléter. Le conteneur ne peut pas le vérifier.
+Le proxy doit faire deux choses, que le conteneur ne peut pas vérifier :
+
+- **transmettre l'en-tête `Host` tel quel** : un autre nom serait refusé par une erreur 400 ;
+- **remplacer** les en-têtes `X-Forwarded-*` reçus du visiteur, et non les compléter.
+
+**Pourquoi `X-Forwarded-Host` est-il ignoré ?** Certains proxys y écrivent l'hôte d'origine. Si Symfony le croyait, il le contrôlerait à la place de `Host`. Or une page piégée peut écrire cet en-tête elle-même, si le proxy le laisse passer.
 
 ## Les journaux
 

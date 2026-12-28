@@ -67,6 +67,9 @@ final class VerifyEnvironmentTest extends TestCase
         yield 'port trop grand' => ['DATABASE_URL', 'postgresql://app:x@database:99999/app', 'port'];
         yield 'adresse publique sans schéma' => ['DEFAULT_URI', 'hotel.example', 'https://'];
         yield 'adresse publique avec un saut de ligne' => ['DEFAULT_URI', "http://hotel.example\n", 'https://'];
+        yield 'adresse publique sans hôte' => ['DEFAULT_URI', 'http:///ici', 'nom d’hôte'];
+        yield 'adresse publique accentuée' => ['DEFAULT_URI', 'http://café.example', 'xn--'];
+        yield 'adresse publique, port impossible' => ['DEFAULT_URI', 'http://hotel.example:99999', 'port'];
         yield 'limite nulle' => ['BOOKING_LIMIT', '0', 'entier'];
         yield 'limite vide' => ['BOOKING_LIMIT', '', 'entier'];
         yield 'limite en lettres' => ['BOOKING_LIMIT', 'beaucoup', 'entier'];
