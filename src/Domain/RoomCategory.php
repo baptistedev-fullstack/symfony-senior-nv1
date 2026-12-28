@@ -17,12 +17,25 @@ final readonly class RoomCategory
 
     public function checkCapacityFor(int $guests): void
     {
+        self::checkGuests($guests);
+        if (!$this->isLargeEnoughFor($guests)) {
+            throw new TooManyGuests();
+        }
+    }
+
+    /**
+     * La règle qui vaut pour toute catégorie.
+     */
+    public static function checkGuests(int $guests): void
+    {
         if ($guests < 1) {
             throw new NoGuest();
         }
-        if ($guests > $this->capacity) {
-            throw new TooManyGuests();
-        }
+    }
+
+    public function isLargeEnoughFor(int $guests): bool
+    {
+        return $guests <= $this->capacity;
     }
 
     public function priceFor(Stay $stay): Money

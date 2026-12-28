@@ -9,7 +9,8 @@ use Doctrine\ORM\Mapping as ORM;
  * Une ligne de la table, sans aucune règle. Seul BookingTranslator la lit ou l'écrit.
  *
  * L'index déclare la contrainte EXCLUDE de la migration, dont Doctrine ne connaît que la colonne et
- * le prédicat. Sans lui, la prochaine migration générée la supprimerait.
+ * le prédicat. Sans lui, chaque migration générée voudrait supprimer cet index, ce que PostgreSQL refuse :
+ * la migration échouerait.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'booking')]

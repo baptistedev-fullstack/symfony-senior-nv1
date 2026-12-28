@@ -5,7 +5,7 @@ namespace App\Application;
 use App\Application\Port\Bookings;
 use App\Application\Port\Rooms;
 use App\Domain\HotelTime;
-use App\Domain\Refusal\NoGuest;
+use App\Domain\RoomCategory;
 use App\Domain\Stay;
 use Psr\Clock\ClockInterface;
 
@@ -23,16 +23,13 @@ final readonly class SearchAvailability
      */
     public function __invoke(\DateTimeImmutable $arrival, \DateTimeImmutable $departure, int $guests): array
     {
-        if ($guests < 1) {
-            throw new NoGuest();
-        }
-
+        RoomCategory::checkGuests($guests);
         $stay = Stay::request($arrival, $departure, HotelTime::today($this->clock->now()));
         $taken = $this->bookings->takenRooms($stay);
 
         $available = [];
         foreach ($this->rooms->categories() as $category) {
-            if ($guests > $category->capacity || [] === array_diff($this->rooms->numbersIn($category->code), $taken)) {
+            if (!$category->isLargeEnoughFor($guests) || [] === array_diff($this->rooms->numbersIn($category->code), $taken)) {
                 continue;
             }
 

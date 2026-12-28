@@ -1,6 +1,6 @@
 # L'arborescence
 
-Chaque fichier du dépôt et son rôle. [DocsConsistencyTest](../tests/Docs/DocsConsistencyTest.php) échoue si un fichier manque ici.
+Chaque fichier du dépôt et son rôle, sauf les fiches, listées dans [le guide](formations/index.md), et les `.gitignore` qui gardent un dossier vide. [DocsConsistencyTest](../tests/Docs/DocsConsistencyTest.php) échoue si un autre fichier manque ici.
 
 ```text
 src/
@@ -149,6 +149,7 @@ Les refus, un par règle, sans message :
 | [Contract/DoctrineRoomsTest.php](../tests/Contract/DoctrineRoomsTest.php) | Les mêmes, avec PostgreSQL |
 | [Infrastructure/BookingTranslatorTest.php](../tests/Infrastructure/BookingTranslatorTest.php) | Aucun champ oublié |
 | [Infrastructure/EntryPointsTest.php](../tests/Infrastructure/EntryPointsTest.php) | Une entrée passe par un cas d'usage |
+| [Infrastructure/LayersTest.php](../tests/Infrastructure/LayersTest.php) | Chaque classe de `src/` est dans une couche |
 | [Infrastructure/SameResultTest.php](../tests/Infrastructure/SameResultTest.php) | Le web et la console font la même réservation |
 | [Infrastructure/LastRoomRaceTest.php](../tests/Infrastructure/LastRoomRaceTest.php) | La course et le verrou |
 | [Infrastructure/SchemaTest.php](../tests/Infrastructure/SchemaTest.php) | La contrainte existe dans PostgreSQL |
