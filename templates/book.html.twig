@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block title %}Réserver{% endblock %}
+
+{% block body %}
+    <h1>Réserver</h1>
+
+    {% if stayForm is defined %}
+        <p role="alert">Ce séjour ne peut pas être lu. Corrigez la recherche.</p>
+        {{ form_start(stayForm) }}
+            {{ form_widget(stayForm) }}
+            <button type="submit">Rechercher</button>
+        {{ form_end(stayForm) }}
+    {% else %}
+        <p>
+            Du {{ stay.arrivee|format_date('long', timezone='UTC') }} au {{ stay.depart|format_date('long', timezone='UTC') }},
+            {{ stay.personnes }} personne{{ stay.personnes > 1 ? 's' }}.
+        </p>
+
+        {% if error %}
+            <p class="error" role="alert">{{ error }}</p>
+            <p><a href="{{ path('app_search', query) }}">Chercher aux mêmes dates</a></p>
+        {% endif %}
+
+        {% if offer %}
+            <p>
+                {{ offer.category.name }}, {{ offer.nights }} nuit{{ offer.nights > 1 ? 's' }},
+                <strong>{{ (offer.total.cents / 100)|format_currency('EUR') }}</strong>.
+            </p>
+        {% endif %}
+
+        {# Après un refus, le formulaire reste si la personne a saisi quelque chose : rien n'est perdu. #}
+        {% if offer or form.vars.submitted %}
+            {{ form_start(form) }}
+                {{ form_widget(form) }}
+                <button type="submit">Confirmer la réservation</button>
+            {{ form_end(form) }}
+        {% endif %}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        {% block meta %}{% endblock %}
+        <title>{% block title %}Réserver une chambre{% endblock %}</title>
+        <link rel="icon" href="data:,">
+        <link rel="stylesheet" href="/style.css">
+    </head>
+    <body>
+        <a class="skip" href="#contenu">Aller au contenu</a>
+        <header>
+            <a href="{{ path('app_search') }}">Hôtel : réserver une chambre</a>
+        </header>
+        <main id="contenu" tabindex="-1">
+            {% block body %}{% endblock %}
+        </main>
+    </body>
+</html>

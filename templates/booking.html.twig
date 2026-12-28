@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block title %}Votre réservation{% endblock %}
+
+{% block body %}
+    <h1>Votre réservation</h1>
+
+    {% if error %}
+        <p class="error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <p>Référence : <strong class="reference">{{ reference }}</strong></p>
+    <p>
+        {{ booking.categoryCode|capitalize }}, chambre {{ booking.room }},
+        du {{ booking.stay.arrival|format_date('long', timezone='UTC') }}
+        au {{ booking.stay.departure|format_date('long', timezone='UTC') }},
+        {{ booking.stay.nights }} nuit{{ booking.stay.nights > 1 ? 's' }},
+        {{ (booking.total.cents / 100)|format_currency('EUR') }}
+    </p>
+    <p>Au nom de {{ booking.guestName }}, {{ booking.guests }} personne{{ booking.guests > 1 ? 's' }}.</p>
+
+    {% if booking.isCancelled %}
+        <p role="status">Cette réservation est annulée.</p>
+    {% else %}
+        {% set deadline = booking.cancellationDeadline|format_datetime(pattern="d MMMM y 'à' HH 'h'", timezone='Europe/Paris') %}
+        {% if tooLateToCancel %}
+            <p>Gardez cette adresse : elle permet de revoir la réservation. Ne la partagez pas.</p>
+            <p>L’annulation n’est plus possible : la limite était le {{ deadline }}, heure de Paris.</p>
+        {% else %}
+            <p>Gardez cette adresse : elle permet de revoir et d’annuler la réservation. Ne la partagez pas.</p>
+            <p>Annulation possible jusqu’au {{ deadline }}, heure de Paris.</p>
+            <form method="post" action="{{ path('app_booking_cancel', {reference: reference}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                <button type="submit">Annuler la réservation</button>
+            </form>
+        {% endif %}
+    {% endif %}
+{% endblock %}

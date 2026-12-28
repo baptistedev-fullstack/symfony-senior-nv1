@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rechercher une chambre{% endblock %}
+
+{% block body %}
+    <h1>Rechercher une chambre</h1>
+
+    {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button type="submit">Rechercher</button>
+    {{ form_end(form) }}
+
+    {% if offers is not null %}
+        <h2>Chambres libres</h2>
+        {% if offers is empty %}
+            <p>Aucune chambre libre pour ce séjour.</p>
+        {% else %}
+            {# Les rôles redisent la structure : sur petit écran, la feuille de style change « display ». #}
+            <table role="table">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Catégorie</th>
+                        <th scope="col" role="columnheader">Capacité</th>
+                        <th scope="col" role="columnheader">Séjour</th>
+                        <th scope="col" role="columnheader">Total</th>
+                        <th scope="col" role="columnheader"><span class="hidden">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody role="rowgroup">
+                    {% for offer in offers %}
+                        <tr role="row">
+                            <th scope="row" role="rowheader">{{ offer.category.name }}</th>
+                            <td role="cell">{{ offer.category.capacity }} pers.</td>
+                            <td role="cell">{{ offer.nights }} nuit{{ offer.nights > 1 ? 's' }}</td>
+                            <td role="cell">{{ (offer.total.cents / 100)|format_currency('EUR') }}</td>
+                            <td role="cell"><a href="{{ path('app_book', query|merge({category: offer.category.code})) }}" aria-label="Réserver : {{ offer.category.name }}">Réserver</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    {% endif %}
+{% endblock %}

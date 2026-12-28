@@ -1,0 +1,53 @@
+# Le site, en HTTP simple sur le port 8080. Le HTTPS revient à un proxy placé devant le conteneur.
+{
+	# Pas d'API pour changer la configuration à chaud.
+	admin off
+
+	# La référence d'une réservation en donne l'accès : elle ne doit pas être au journal. Le filtre porte sur le journal
+	# commun, et non sur celui des accès, car une erreur de Caddy décrit aussi la requête.
+	log {
+		output stderr
+		format filter {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			# Tous les en-têtes, dont Referer.
+			request>headers delete
+			resp_headers>Location delete
+			request>uri multi_regexp {
+				regexp \?.*$ ""
+				# Le site lit les adresses encodées (%2F pour une barre), mais n'en écrit aucune : tout est masqué.
+				regexp ^.*%.*$ /…
+				regexp (?i)(/reservations/)[^/]+ $1…
+				# Une référence seule, collée à la mauvaise place. Les tirets sont acceptés n'importe où.
+				regexp (?i)([2-9a-hjkmnp-tv-z]-*){16} …
+			}
+		}
+	}
+
+	frankenphp {
+		# « worker ./public/index.php » par défaut (Dockerfile) ; vide, le mode classique.
+		{$FRANKENPHP_CONFIG}
+
+		# Une erreur après 5 secondes, plutôt qu'une attente sans fin quand tous les processus PHP sont occupés.
+		max_wait_time 5s
+	}
+}
+
+:8080 {
+	log
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		# L'adresse d'une réservation ne part pas vers un autre site. Pas « no-referrer » : l'en-tête Origin serait
+		# nul, et la protection CSRF refuserait nos formulaires.
+		Referrer-Policy same-origin
+		# Tout est interdit, sauf ce que les pages utilisent : style.css, l'icône vide (data:,) et nos formulaires.
+		Content-Security-Policy "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+	}
+
+	root /app/public
+	encode zstd br gzip
+	php_server
+}

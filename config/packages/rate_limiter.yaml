@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../schema.json
+rate_limiter:
+    # Des réservations par heure et par adresse IP (BookingController). Fenêtre glissante : pas de rafale à chaque heure pile.
+    booking_creation:
+        policy: sliding_window
+        limit: '%env(int:BOOKING_LIMIT)%'
+        interval: '1 hour'
+        # Pas de composant Lock : des envois simultanés lisent le même compteur, peuvent tous passer et ne compter que
+        # pour un. Accepté : la limite ne fait que freiner.
+        lock_factory: null
