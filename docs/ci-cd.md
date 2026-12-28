@@ -76,7 +76,7 @@ Le seul job qui a le droit d'écrire un paquet. Il ne tourne que dans le dépôt
 |---|---|
 | Contenu de l’image | Pas de `root`, pas d'outil de développement, pas de valeur factice |
 | Refus de démarrer | Un secret absent ou public, un site en `https` sans proxy déclaré |
-| Démarrage | Migrations, chambres, mode worker. Relancer l'installation ne change rien |
+| Démarrage | Migrations, chambres, mode worker, en-têtes de sécurité. Relancer l'installation ne change rien |
 | Durcissement du conteneur | Écriture en mémoire seulement, aucun droit spécial |
 | Réservation et annulation | Le formulaire marche. Celui d'un autre site est refusé |
 | Conteneur recréé | La réservation et le compteur d'envois ont survécu, puis l'annulation fonctionne |

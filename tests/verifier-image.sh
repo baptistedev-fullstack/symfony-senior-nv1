@@ -10,8 +10,11 @@ export BOOKING_LIMIT=3
 demander() { # chemin, options de curl. Pose $statut ; la réponse est dans les fichiers « corps » et « entetes ».
     local chemin="$1"
     shift
-    statut="$(curl --silent --show-error --max-time 15 --dump-header "$dossier/entetes" --output "$dossier/corps" \
-        --write-out '%{http_code}' "$@" "$site$chemin")" || echec "curl ne joint pas $chemin"
+    # 40 s : base arrêtée, la recherche de son nom peut à elle seule en prendre une dizaine.
+    statut="$(curl --silent --show-error --max-time 40 --dump-header "$dossier/entetes" --output "$dossier/corps" \
+        --write-out '%{http_code} %{time_total}' "$@" "$site$chemin")" \
+        || echec "curl ne joint pas $chemin" "code de sortie de curl : $?" "durée : ${statut#* } s"
+    statut="${statut% *}"
 }
 
 entete() { # nom
@@ -85,9 +88,11 @@ verifier 'migrations, catégories, chambres' "$attendu" "$(sql "$contenu")"
 contient 'migration relancée' 'Already at the latest version' "$(dc run --rm --no-deps migrate 2>&1)"
 contient 'installation relancée' 'rien n’a changé' "$(dc run --rm --no-deps install 2>&1)"
 verifier 'migrations, catégories, chambres après la relance' "$attendu" "$(sql "$contenu")"
+csp="default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 for chemin in /sante/pret /style.css /inconnue; do
     demander "$chemin"
     verifier "$chemin : statut et Referrer-Policy" "$([ "$chemin" = /inconnue ] && echo 404 || echo 200) same-origin" "$statut $(entete Referrer-Policy)"
+    verifier "$chemin : Content-Security-Policy" "$csp" "$(entete Content-Security-Policy)"
 done
 
 echo '== Durcissement du conteneur'

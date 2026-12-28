@@ -43,6 +43,8 @@
 		# L'adresse d'une réservation ne part pas vers un autre site. Pas « no-referrer » : l'en-tête Origin serait
 		# nul, et la protection CSRF refuserait nos formulaires.
 		Referrer-Policy same-origin
+		# Tout est interdit, sauf ce que les pages utilisent : style.css, l'icône vide (data:,) et nos formulaires.
+		Content-Security-Policy "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 	}
 
 	root /app/public

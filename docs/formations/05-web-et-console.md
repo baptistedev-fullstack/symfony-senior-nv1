@@ -97,6 +97,7 @@ Ces protections ne concernent pas le métier. Elles restent dans l'infrastructur
 - **Le formulaire d'un autre site.** Une page piégée pourrait envoyer notre formulaire à la place de la personne : c'est une attaque **CSRF**. Symfony compare l'origine de l'envoi à l'adresse du site, sans session ([csrf.yaml](../../config/packages/csrf.yaml)).
 - **La référence dans l'adresse.** Elle donne accès à la réservation. L'en-tête `Referrer-Policy: same-origin`, posé par le [Caddyfile](../../docker/Caddyfile), évite de l'envoyer à un autre site. La page n'est ni gardée en cache, ni indexée.
 - **La référence dans les journaux.** Un journal est lu par plus de monde qu'une réservation. [RedactSecrets](../../src/Infrastructure/Logging/RedactSecrets.php) la remplace par « … », et retire le nom.
+- **Un contenu ajouté à la page.** Twig neutralise déjà les noms saisis. En second rempart, l'en-tête `Content-Security-Policy` du même Caddyfile interdit tout au navigateur, sauf la feuille de style du site, l'icône vide et l'envoi de formulaires vers le site.
 - **Les envois en masse.** `#[RateLimit]` limite les envois par adresse IP ([rate_limiter.yaml](../../config/packages/rate_limiter.yaml)).
 
 ## Ce qui empêche une entrée de tricher
