@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Sans --target, la dernière cible est construite : production.
 #
 # Base épinglée par empreinte, car une étiquette peut être repoussée.
