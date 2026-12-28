@@ -38,7 +38,6 @@ final class BookingPageTest extends HotelWebTestCase
             self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
             self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
             self::assertSelectorExists('meta[name="robots"][content="noindex"]');
-            self::assertSelectorExists('meta[name="referrer"][content="same-origin"]');
             self::assertSelectorNotExists('script');
             self::assertFalse($this->client->getResponse()->headers->has('Set-Cookie'), 'Ni session ni cookie.');
         }

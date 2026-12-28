@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Usage : bash tests/verifier-course.sh <image>
+# Cinq fois, 50 personnes demandent la dernière chambre en même temps : une seule l'obtient, les autres ont un refus clair.
+cd "$(dirname "$0")/.."
+source tests/commun.sh
+preparer senior-nv1-course "${1:-}"
+# Toutes les demandes viennent de la même adresse.
+export BOOKING_LIMIT=100000
+
+# grafana/k6:2.4.0
+k6='grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e'
+courses=5
+
+journal_contient() { # texte : nombre de lignes du journal de PostgreSQL
+    dc logs --no-color database | grep -cF -- "$1" || true
+}
+
+# Sans aide, les premières demandes finissent en quelques millisecondes et les suivantes voient déjà la suite prise.
+# SHARE laisse lire la table mais retient les écritures : les demandes trouvent la suite libre, s'accumulent, puis partent
+# ensemble. Quatre au moins, car FrankenPHP lance deux workers par processeur.
+# Pendant l'attente, une seule doit être sur le point d'écrire : les autres attendent le verrou de la chambre (FOR UPDATE).
+# Sans lui, l'interblocage ne survient qu'à certaines courses ; ce compte, lui, le voit à chaque fois.
+retenir_les_ecritures() {
+    sql "SET statement_timeout = '30s';
+        DO \$\$ DECLARE ecrivent int; BEGIN
+            LOCK TABLE booking IN SHARE MODE;
+            WHILE (SELECT count(*) FROM pg_locks WHERE NOT granted) < 4 LOOP PERFORM pg_sleep(0.02); END LOOP;
+            PERFORM pg_sleep(0.2);
+            SELECT count(*) INTO ecrivent FROM pg_locks WHERE NOT granted AND relation = 'booking'::regclass;
+            IF ecrivent <> 1 THEN RAISE EXCEPTION '% demandes écrivent en même temps, 1 attendue', ecrivent; END IF;
+        END \$\$"
+}
+
+demarrer
+echo "Site prêt en $SECONDS s."
+
+for course in $(seq "$courses"); do
+    # Des dates différentes : chaque course part d'une suite libre.
+    arrivee="$(sql "SELECT current_date + $((course * 30))")"
+    depart="$(sql "SELECT current_date + $((course * 30 + 2))")"
+    retenir_les_ecritures > "$dossier/retenue" 2>&1 &
+    retenue=$!
+    # Dans le réseau de Compose, k6 joint le site directement.
+    lancer -i --network "${projet}_default" -e SITE=http://app:8080 -e "ARRIVEE=$arrivee" -e "DEPART=$depart" "$k6" run --quiet - \
+        < tests/charge/derniere-chambre.js > "$dossier/k6" 2>&1 \
+        || echec "course $course, arrivée le $arrivee" "$(tail -n 5 "$dossier/k6")" "interblocages : $(journal_contient 'deadlock detected')"
+    wait "$retenue" || echec "course $course : les demandes n’ont pas attendu leur tour" "$(cat "$dossier/retenue")"
+    echo "OK : course $course : $(tail -n 1 "$dossier/k6")"
+done
+
+verifier 'une seule réservation par date' "$courses dates, $courses réservations" \
+    "$(sql "SELECT count(DISTINCT arrival) || ' dates, ' || count(*) || ' réservations' FROM booking")"
+verifier 'interblocages dans le journal de PostgreSQL' 0 "$(journal_contient 'deadlock detected')"
+# Sans un seul refus de la contrainte, les demandes seraient passées l'une après l'autre : rien ne serait prouvé.
+refus="$(journal_contient 'violates exclusion constraint "booking_no_overlap"')"
+[ "$refus" -ge 1 ] || echec 'aucune demande n’a vraiment concouru'
+echo "OK : $refus demandes refusées par la contrainte, la course a eu lieu"
+
+echo "Course vérifiée en $SECONDS s."
