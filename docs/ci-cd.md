@@ -25,7 +25,7 @@ Le code, dans l'image de développement et avec le PostgreSQL de [compose.yaml](
 | Installer les dépendances | Un paquet introuvable |
 | Vérifier le style, la configuration, les types et les dépendances entre couches | `composer qualite`, dont Deptrac ([fiche 6](formations/06-regles-de-dependance.md)) |
 | Tester le domaine sans framework | `composer test:domaine` ([fiche 7](formations/07-tester-une-architecture.md#sans-framework)) |
-| Vérifier le schéma et lancer les tests | Une migration oubliée, ou un test qui échoue |
+| Vérifier le schéma et lancer les tests | Une migration oubliée, une classe hors des couches, ou un test qui échoue |
 | Vérifier la couverture | Moins de 90 % des lignes exécutées par les tests |
 | Vérifier que les tests détectent une règle modifiée | `composer mutation` ([fiche 7](formations/07-tester-une-architecture.md#la-mutation--les-tests-servent-ils-)) |
 | Chercher les failles connues des dépendances | Une faille publiée dans un paquet PHP |
@@ -66,7 +66,7 @@ Le seul job qui a le droit d'écrire un paquet. Il ne tourne que dans le dépôt
 - `sha-…` porte le début du commit : cette étiquette désigne une version précise.
 - `latest` désigne la dernière version de `main`.
 
-**Un commit de `main` peut rester sans image `sha-…`.** Une exécution à la fois tourne sur `main`, et GitHub n'en garde qu'une seule en attente. Si trois commits arrivent de près, celle du deuxième est annulée. Le dernier, lui, est toujours traité.
+**Un commit de `main` peut rester sans image `sha-…`.** Une exécution à la fois tourne sur `main`, et GitHub n'en garde qu'une seule en attente. Si trois commits arrivent de près, celle du deuxième peut être annulée par l'arrivée du troisième. Un commit dont la CI échoue n'a pas d'image non plus.
 
 ## Ce que vérifie `verifier-image.sh`
 
@@ -86,21 +86,31 @@ Le seul job qui a le droit d'écrire un paquet. Il ne tourne que dans le dépôt
 
 [scanner-image.sh](../tests/scanner-image.sh) utilise **Trivy**, qui compare les paquets de l'image à une liste de failles publiées. Il reconnaît les paquets du système, ceux de Composer et les modules de Caddy.
 
-**Il ne voit pas PHP.** L'image de base compile PHP depuis ses sources : il n'est pas dans la liste des paquets. Une faille de PHP ne ferait donc pas échouer la CI. La seule protection est de suivre les annonces de PHP et de monter l'image de base.
+**Il ne voit pas PHP.** L'image de base compile PHP depuis ses sources : il n'est pas dans la liste des paquets. Une faille de PHP ne ferait donc pas échouer la CI. Il faut donc suivre les annonces de PHP et monter l'image de base.
 
 Le script échoue aussi quand Trivy ne reconnaît aucun paquet du système. Sinon, un scan vide passerait pour une bonne nouvelle.
 
 Une faille peut être acceptée pour un temps dans [.trivyignore.yaml](../.trivyignore.yaml), avec une raison et une date de fin. La liste est vide.
 
-## Tout épingler
+## Épingler les actions et les images
 
 Une action ou une image désignée par une étiquette peut changer sans prévenir. Elles sont donc désignées par une empreinte ([versions.md](versions.md#images-épinglées-par-empreinte)). [CiWorkflowTest](../tests/Docker/CiWorkflowTest.php) refuse celles qui ne le sont pas. Il vérifie aussi que `publish` ne construit rien et reste le seul à pouvoir écrire.
 
 ## Rejouer la CI chez soi
 
 ```bash
+# quality
+docker compose build app
+docker compose run --rm app composer validate --strict
+docker compose run --rm app composer install
 docker compose run --rm app composer qualite
-docker compose run --rm app composer test
+docker compose run --rm app composer test:domaine
+docker compose run --rm app composer test -- --coverage-clover var/couverture.xml
+docker compose run --rm app php tests/verifier-couverture.php var/couverture.xml 90
+docker compose run --rm app composer mutation
+docker compose run --rm app composer audit
+
+# docker
 docker build -t senior-nv1-prod .
 bash tests/verifier-architecture.sh
 bash tests/verifier-image.sh senior-nv1-prod
@@ -109,4 +119,4 @@ bash tests/scanner-image.sh senior-nv1-prod
 bash tests/verifier-envoi.sh
 ```
 
-Chaque script supprime ce qu'il a créé. Le dernier prend environ deux minutes sur un Mac.
+Chaque script supprime les conteneurs qu'il a créés. Le dernier prend environ deux minutes sur un Mac.

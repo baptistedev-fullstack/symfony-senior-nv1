@@ -110,8 +110,8 @@ Trois réponses possibles devant un survivant : écrire le test qui manque, simp
 |---|---|---|
 | `tests/Domain/`, `tests/Application/` | Les règles et leur enchaînement | Très rapide |
 | `tests/Contract/` | Mémoire et PostgreSQL se comportent pareil | Rapide |
-| `tests/Infrastructure/` | Les pages, les commandes, les journaux, la course | Plus lente |
-| [verifier-image.sh](../../tests/verifier-image.sh), [verifier-course.sh](../../tests/verifier-course.sh) | La vraie image, avec de vraies demandes | Mesuré : 12 et 21 secondes |
+| `tests/Infrastructure/` | Les pages, les commandes, les journaux, la course, les couches | Plus lente |
+| [verifier-image.sh](../../tests/verifier-image.sh), [verifier-course.sh](../../tests/verifier-course.sh) | La vraie image, avec de vraies demandes | Mesuré : 12 et 20 secondes |
 
 ## À retenir
 

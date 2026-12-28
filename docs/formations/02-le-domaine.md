@@ -15,7 +15,9 @@ Un **objet valeur** est défini par ce qu'il contient, et non par une identité.
 
 Les trois premières classes sont `readonly` : une fois l'objet créé, rien ne change. On peut donc le partager sans crainte.
 
-**L'intérêt : une valeur fausse n'existe pas.** Le constructeur de `Stay` refuse un départ qui ne suit pas l'arrivée. Une méthode qui reçoit un `Stay` n'a donc rien à revérifier. Avec deux dates séparées, chaque méthode devrait se méfier.
+**L'intérêt : une valeur fausse est refusée dès sa création.** Le constructeur de `Stay` refuse un départ qui ne suit pas l'arrivée. Une méthode qui reçoit un `Stay` n'a donc rien à revérifier. Avec deux dates séparées, chaque méthode devrait se méfier.
+
+Cela ne vaut que pour les règles écrites. `RoomCategory` accepterait une capacité négative : ses valeurs viennent de l'installation de l'hôtel, pas d'une saisie, et rien ne les contrôle. Si l'hôtel devenait modifiable depuis le site, ce serait la première règle à ajouter.
 
 Le séjour sait aussi répondre à des questions :
 
@@ -71,7 +73,7 @@ Une réservation change d'une seule façon : elle s'annule. `cancelledAt` se lit
 public private(set) ?\DateTimeImmutable $cancelledAt,
 ```
 
-`public private(set)` existe depuis PHP 8.4. Il évite d'écrire un accesseur (`getCancelledAt()`) pour chaque propriété. Personne ne peut donc annuler sans passer par `cancel()`, et ses règles :
+`public private(set)` existe depuis PHP 8.4. Il évite d'écrire un accesseur (`getCancelledAt()`) pour chaque propriété. Pour annuler une réservation, le reste du code passe donc par `cancel()`, et ses règles :
 
 ```php
 public function cancel(\DateTimeImmutable $now): void
@@ -134,7 +136,7 @@ La recherche et la réservation l'utilisent toutes les deux : le prix affiché e
 
 ## À retenir
 
-- Un objet valeur ne peut pas être faux : ses règles sont dans sa création.
+- Un objet valeur vérifie ses règles à sa création : ensuite, on peut lui faire confiance.
 - Un refus porte le nom de la règle, sans message.
 - Créer applique les règles. Relire ne les rejoue pas.
 - L'heure se reçoit en argument, un jour n'est pas un instant, l'argent est un entier.

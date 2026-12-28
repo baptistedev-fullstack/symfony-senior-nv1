@@ -24,7 +24,7 @@ try {
 }
 ```
 
-[SameResultTest](../../tests/Infrastructure/SameResultTest.php) réserve par le web, puis par la console, et compare les deux lignes en base. Seule la référence diffère.
+[SameResultTest](../../tests/Infrastructure/SameResultTest.php) réserve par le web, puis par la console, et compare les deux lignes en base. Seule la référence diffère, car l'horloge du test est arrêtée.
 
 [InstallHotelCommand](../../src/Infrastructure/Console/InstallHotelCommand.php) est à part. Elle remplit les tables des chambres et n'a pas de cas d'usage, car aucune règle n'est en jeu.
 
@@ -101,7 +101,7 @@ Ces protections ne concernent pas le métier. Elles restent dans l'infrastructur
 
 ## Ce qui empêche une entrée de tricher
 
-Un contrôleur a techniquement le droit de lire la base : il est dans l'infrastructure, comme elle. Deptrac ne dirait rien. [EntryPointsTest](../../tests/Infrastructure/EntryPointsTest.php) ferme cette porte : aucune entrée ne nomme un port, une entité ou Doctrine. Deux exceptions, écrites dans le test : l'installation de l'hôtel, et le contrôle de santé qui demande si la base répond.
+Un contrôleur a techniquement le droit de lire la base : il est dans l'infrastructure, comme elle. Deptrac ne dirait rien. [EntryPointsTest](../../tests/Infrastructure/EntryPointsTest.php) ferme cette porte pour les dossiers `Web/` et `Console/` : aucune entrée n'y nomme un port, une entité ou Doctrine. Deux exceptions, écrites dans le test : l'installation de l'hôtel, et le contrôle de santé qui demande si la base répond.
 
 ## À retenir
 

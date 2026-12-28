@@ -77,7 +77,14 @@ Elle interdit deux séjours actifs qui se croisent dans une même chambre. Elle 
 
 ### Le piège des migrations
 
-Une contrainte `EXCLUDE` s'appuie sur un **index**, une structure que la base tient à jour pour chercher vite. Doctrine voit cet index dans la base, sans le trouver dans les entités. La prochaine migration générée le supprimerait donc, et la protection avec lui. C'est ce que proposait une migration générée pendant les essais.
+Une contrainte `EXCLUDE` s'appuie sur un **index**, une structure que la base tient à jour pour chercher vite. Doctrine voit cet index dans la base, sans le trouver dans les entités. Chaque migration générée contiendrait donc une ligne pour le supprimer :
+
+```sql
+-- Exemple : la ligne que Doctrine générerait.
+DROP INDEX booking_no_overlap
+```
+
+PostgreSQL la refuse (erreur `2BP01`), car la contrainte a besoin de cet index. La protection reste, mais **la migration échoue**, et la mise à jour du site avec elle. `doctrine:schema:validate` signalerait aussi un écart à chaque fois.
 
 `BookingRecord` déclare donc un index du même nom :
 
@@ -87,7 +94,7 @@ Une contrainte `EXCLUDE` s'appuie sur un **index**, une structure que la base ti
 
 Doctrine le croit alors à sa place et n'y touche plus. Deux conséquences :
 
-- **ne créez jamais les tables avec `doctrine:schema:create`** : vous auriez un index ordinaire, sans protection. Seules les migrations sont justes ;
+- **ne créez jamais les tables avec `doctrine:schema:create`** : vous auriez un index ordinaire, sans protection. Passez par les migrations ;
 - [SchemaTest](../tests/Infrastructure/SchemaTest.php) demande à PostgreSQL lui-même si la contrainte existe.
 
 ## Pourquoi pas de clé étrangère vers la chambre

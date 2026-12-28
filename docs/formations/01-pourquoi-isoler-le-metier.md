@@ -54,17 +54,17 @@ L'appel va vers l'extérieur, mais la dépendance va vers le centre. C'est tout 
 
 | Gain | Dans ce projet |
 |---|---|
-| Des règles faciles à trouver | Toutes les règles du séjour sont dans [Stay](../../src/Domain/Stay.php) |
+| Des règles faciles à trouver | Les règles sur les dates du séjour sont dans [Stay](../../src/Domain/Stay.php) |
 | Des tests très rapides | Les tests du métier et des cas d'usage tournent en moins d'un dixième de seconde, sans base (mesuré, démarrage du conteneur non compté) |
 | Plusieurs entrées sans copier | Le web et la console appellent [BookRoom](../../src/Application/BookRoom.php) ; [SameResultTest](../../tests/Infrastructure/SameResultTest.php) compare leurs résultats |
 | Une technique remplaçable | [InMemoryBookings](../../tests/Support/Memory/InMemoryBookings.php) remplace PostgreSQL dans les tests, sans toucher au métier |
 
-Le dernier gain est souvent mal vendu. Presque personne ne change de base de données. Ce qui sert tous les jours, c'est de pouvoir **la remplacer dans un test**.
+Le dernier gain est souvent mal vendu. Changer de base de données n'est pas prévu ici. Ce qui sert tous les jours, c'est de pouvoir **la remplacer dans un test**.
 
 ## Ce qu'on paie
 
 - **Plus de fichiers.** Une réservation existe en deux classes, [Booking](../../src/Domain/Booking.php) et [BookingRecord](../../src/Infrastructure/Persistence/BookingRecord.php), et un traducteur les relie.
-- **Des erreurs nouvelles.** Un champ oublié par le traducteur serait perdu en silence. Il faut des tests exprès ([fiche 4](04-entites-separees.md#le-champ-oublié)).
+- **Des erreurs nouvelles.** Un champ oublié par le traducteur peut être perdu en silence. Il faut des tests exprès ([fiche 4](04-entites-separees.md#le-champ-oublié)).
 - **Moins d'aide du framework.** Pas d'entité reliée à un formulaire, ni de contrainte de validation posée sur le métier.
 - **Un apprentissage.** Une personne qui arrive dans l'équipe doit comprendre le rangement avant d'être utile.
 

@@ -10,13 +10,13 @@ La vraie question est : **où sont les difficultés de votre projet ?** Si elles
 
 ## « Vous changerez vraiment de base de données ? »
 
-Sans doute jamais, et ce n'est pas l'argument. Le port sert dès aujourd'hui, car il a déjà deux versions : PostgreSQL pour le site, un tableau PHP pour les tests ([fiche 7](07-tester-une-architecture.md#des-doublures-écrites-à-la-main)).
+Ce n'est pas prévu, et ce n'est pas l'argument. Le port sert dès aujourd'hui, car il a déjà deux versions : PostgreSQL pour le site, un tableau PHP pour les tests ([fiche 7](07-tester-une-architecture.md#des-doublures-écrites-à-la-main)).
 
 D'ailleurs, changer de base coûterait cher ici : la garantie contre la double réservation repose sur une contrainte propre à PostgreSQL ([fiche 8](08-la-derniere-chambre.md)). Le port cache cette dépendance au métier, il ne la supprime pas.
 
 ## « Pourquoi pas des attributs Doctrine dans le domaine ? »
 
-C'est le choix le plus courant avec Symfony, et il est défendable : une seule classe, pas de traducteur, pas de champ oublié.
+C'est ce que montre la documentation de Symfony, et c'est défendable : une seule classe, pas de traducteur, pas de champ oublié.
 
 ```php
 // Exemple : ce que le projet ne fait pas.
@@ -56,13 +56,15 @@ C'est la solution du milieu. Le **mapping** est la correspondance entre une clas
 
 Cette solution a été essayée dans une copie jetable du projet, avec les mêmes versions. `Booking`, `Stay` et `Money` ont été enregistrés, relus et annulés **sans changer une ligne** de [src/Domain](../../src/Domain). Le constructeur privé et les propriétés `readonly` n'ont pas gêné.
 
+Le coût : trois fichiers XML, un pour chacune de ces classes, et une section `mappings` dans [doctrine.yaml](../../config/packages/doctrine.yaml) pour dire où ils sont. Chaque champ y est nommé, loin de la classe.
+
 | | Attributs dans le domaine | Mapping XML | Classes séparées (ce projet) |
 |---|---|---|---|
 | Le domaine nomme Doctrine | Oui | Non | Non |
 | Classes par concept | Une | Une | Deux, et un traducteur |
 | Objet surveillé par Doctrine | Oui | Oui | Non |
 | La table peut avoir une autre forme | Un peu | Un peu | Entièrement |
-| Risque propre | Le métier se plie à la base | Un fichier XML oublié lors d'un changement | Un champ oublié par le traducteur |
+| Risque propre | Le métier se plie à la base | Un champ oublié dans le fichier XML | Un champ oublié par le traducteur |
 
 **Pourquoi des classes séparées ici ?** Pour montrer l'isolation complète, et ses coûts. Dans un vrai projet, le mapping XML est souvent un bon compromis.
 
@@ -100,6 +102,19 @@ Une interface à une seule version répète la signature de la classe. La flèch
 ## « La règle est vérifiée deux fois ? »
 
 Non : le formulaire vérifie que la saisie est lisible, le domaine vérifie qu'elle est permise. La console n'a pas de formulaire ([fiche 5](05-web-et-console.md#une-double-validation)).
+
+## « Où sont vos transactions ? »
+
+Une **transaction** est une suite d'écritures que la base applique en entier ou pas du tout. Elle est ici dans l'adaptateur, dans [DoctrineBookings](../../src/Infrastructure/Persistence/DoctrineBookings.php) : `add()` y met le verrou de la chambre et l'écriture. [BookRoom](../../src/Application/BookRoom.php) n'en sait rien.
+
+Cela suffit, car **chaque cas d'usage n'écrit qu'une réservation**. Avec son séjour et son prix, elle forme un **agrégat** : un groupe d'objets qui s'enregistre d'un bloc. Et quand `BookRoom` essaie une autre chambre, chaque essai a sa propre transaction : un refus n'en laisse rien.
+
+**Ce qui changerait avec deux agrégats.** Imaginez qu'il faille aussi enregistrer une facture, par un second port. Chaque adaptateur validerait sa part seul. Si la facture échouait, la réservation resterait. Il faudrait alors (déduit, non essayé ici) :
+
+- soit une transaction autour du cas d'usage entier, ouverte par l'infrastructure ou demandée par un port. L'essai de la chambre suivante serait à revoir : après une erreur, PostgreSQL refuse la suite de la transaction, sauf retour à un point de sauvegarde ;
+- soit accepter un délai : enregistrer la réservation, puis créer la facture après, avec de nouveaux essais en cas d'échec.
+
+La bonne question vient avant : ces deux choses doivent-elles vraiment changer au même instant ?
 
 ## « Une clé étrangère manque entre la réservation et la chambre »
 

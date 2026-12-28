@@ -11,7 +11,7 @@ Ada    lit « 31 est libre »                     écrit
 Li             lit « 31 est libre »                     écrit
 ```
 
-Les deux ont lu vrai, et les deux écrivent. Cette situation s'appelle une **course** (*race condition*). Aucune vérification en PHP ne l'empêche : les deux demandes tournent dans deux processus qui ne se voient pas. Seule la base les voit toutes les deux.
+Les deux ont lu vrai, et les deux écrivent. Cette situation s'appelle une **course** (*race condition*). Une vérification de plus en PHP ne l'empêche pas : les deux demandes sont traitées en parallèle, sans se voir. Il faut un arbitre commun. Ici, c'est la base, que toutes les demandes partagent.
 
 ## La contrainte : la base dit non
 
@@ -27,11 +27,11 @@ Elle se lit ainsi : « deux lignes ne peuvent pas avoir la même chambre (`=`) e
 - `WHERE (cancelled_at IS NULL)` ignore les annulations : la chambre redevient libre.
 - L'extension `btree_gist` permet de mêler les deux comparaisons dans un même index.
 
-**Avec cette contrainte, une double réservation est impossible**, quoi que fasse le code PHP. C'est la seule vraie garantie. Tout ce qui suit sert à répondre proprement.
+**Tant que cette contrainte est en place, PostgreSQL refuse une double réservation**, quel que soit le programme qui écrit. C'est elle, la garantie. Tout ce qui suit sert à répondre proprement.
 
 ## Le problème suivant : l'interblocage
 
-Avant d'écrire ce projet, la contrainte a été essayée seule, avec 50 demandes simultanées :
+Avant d'écrire ce projet, la contrainte a été essayée seule, avec 50 demandes simultanées. Les quatre courses sans verrou se disputaient une chambre. Avec le verrou, huit se disputaient une chambre, et quatre en avaient trois de libres :
 
 | | Contrainte seule | Contrainte et verrou |
 |---|---|---|
@@ -40,7 +40,7 @@ Avant d'écrire ce projet, la contrainte a été essayée seule, avec 50 demande
 | Erreurs dans une course ratée | 49 erreurs 500 | aucune |
 | Attente la plus longue | jusqu'à 48 s | 132 ms, et 395 ms au premier passage après un redémarrage |
 
-Jamais de double réservation, mais une course sur deux finissait en **interblocage** (*deadlock*) : chacun attend l'autre, et personne n'avance.
+Aucune double réservation, mais une course sur deux finissait en **interblocage** (*deadlock*) : chacun attend l'autre, et personne n'avance.
 
 La cause est décrite dans [le code source de PostgreSQL](https://github.com/postgres/postgres/blob/REL_16_STABLE/src/backend/executor/execIndexing.c). Pour une contrainte `EXCLUDE`, il écrit d'abord la ligne, puis cherche les conflits. Deux demandes écrivent donc toutes les deux, se trouvent l'une l'autre, et chacune attend que l'autre finisse. PostgreSQL le remarque et arrête l'une d'elles, avec l'erreur `40P01`.
 
@@ -97,13 +97,13 @@ C'est la partie la plus délicate. Un test de concurrence peut réussir **parce 
 
 [LastRoomRaceTest](../../tests/Infrastructure/LastRoomRaceTest.php) lance huit processus. Une barrière les retient tous après la lecture : ils ont tous vu la chambre libre, et aucun n'a écrit. Le test vérifie qu'ils attendent bien, puis ouvre la barrière.
 
-Le verrou a son propre test, `testARequestWaitsForItsTurnOnTheRoom` : le test tient lui-même la chambre et vérifie qu'une demande attend. Pourquoi deux ? Retirez `FOR UPDATE` et lancez-les plusieurs fois :
+Le verrou a son propre test, `testARequestWaitsForItsTurnOnTheRoom` : le test tient lui-même la chambre et vérifie qu'une demande attend. Pourquoi deux ? Retirez `FOR UPDATE` et lancez-les plusieurs fois (avec la base de test, créée par `docker compose run --rm app composer test:base`) :
 
 ```bash
 docker compose run --rm app vendor/bin/phpunit --filter LastRoomRaceTest
 ```
 
-Lors de l'essai, sur cinq lancements, la course a échoué quatre fois et réussi une fois. Le test du verrou a échoué cinq fois sur cinq. **Un défaut de concurrence n'apparaît pas à chaque fois** : il faut un test qui le voie à coup sûr. Remettez le fichier : `git restore src/Infrastructure/Persistence/DoctrineBookings.php`.
+Lors de l'essai, sur cinq lancements, la course a échoué quatre fois et réussi une fois. Le test du verrou a échoué cinq fois sur cinq. **Un défaut de concurrence n'apparaît pas à chaque fois** : il faut un test qui ne dépende pas du hasard. Remettez le fichier : `git restore src/Infrastructure/Persistence/DoctrineBookings.php`.
 
 ### La vraie image, avec k6
 
@@ -122,7 +122,7 @@ OK : interblocages dans le journal de PostgreSQL : 0
 OK : 75 demandes refusées par la contrainte, la course a eu lieu
 ```
 
-Ces chiffres viennent d'un Mac M3, avec 16 processus PHP.
+Ces chiffres viennent d'un Mac M3, avec 16 workers. Un **worker** est une copie de l'application qui traite une demande à la fois. Dans FrankenPHP, ce sont des fils d'exécution (*threads*) d'un même processus.
 
 **La session qui retient les écritures.** Une première version envoyait simplement les 50 demandes. Avec `FOR UPDATE` retiré exprès, elle ne voyait le défaut qu'une fois sur trois. Les premières demandes finissaient en quelques millisecondes, et les suivantes trouvaient déjà la chambre prise.
 
@@ -133,20 +133,20 @@ Le script ouvre donc une session PostgreSQL à part, qui provoque l'embouteillag
 3. elle compte celles qui sont **sur le point d'écrire**. Avec le verrou de la chambre, il y en a une seule : les autres attendent leur tour derrière. Sans lui, elles y sont toutes, 16 lors de l'essai ;
 4. si le compte n'est pas 1, le script échoue. Sinon, elle relâche tout, et la course part.
 
-Avec cette session, le défaut est trouvé à chaque essai, dès la première course. Le temps maximum affiché comprend cette attente, provoquée d'environ 0,2 seconde. Sans elle, la demande la plus lente a pris de 32 à 75 ms.
+Avec cette session, le défaut a été trouvé aux trois essais, dès la première course. Le temps maximum affiché comprend cette attente, provoquée d'environ 0,2 seconde. Sans elle, la demande la plus lente a pris de 32 à 75 ms.
 
 **La preuve finale est dans la dernière ligne.** Le script compte dans le journal de PostgreSQL les refus de la contrainte. S'il n'y en a aucun, les demandes sont passées l'une après l'autre : le script échoue, car il n'aurait rien prouvé.
 
 ## Ce qui n'est pas protégé
 
-- **Deux annulations vraiment simultanées** réussissent toutes les deux (déduit du code). [CancelBooking](../../src/Application/CancelBooking.php) lit, vérifie, puis écrit, sans verrou. L'état final est le même et la chambre est libre. Seule différence : la seconde personne ne lit pas « déjà annulée ». Un verrou de plus coûterait plus qu'il n'apporte.
+- **Deux annulations vraiment simultanées** peuvent réussir toutes les deux (déduit du code). [CancelBooking](../../src/Application/CancelBooking.php) lit, vérifie, puis écrit, sans verrou. L'état final est le même et la chambre est libre. Seule différence : la seconde personne ne lit pas « déjà annulée ». Un verrou de plus coûterait plus qu'il n'apporte.
 - **La limite d'envois** lit son compteur sans verrou. Une rafale simultanée peut la dépasser ([rate_limiter.yaml](../../config/packages/rate_limiter.yaml)). Elle ne fait que freiner : c'est accepté.
 
 Protéger ou non se décide en regardant ce que coûte l'erreur. Une double réservation laisse quelqu'un dehors. Une double annulation ne gêne personne.
 
 ## À retenir
 
-- Lire puis écrire laisse un trou. Seule la base peut le fermer.
+- Lire puis écrire laisse un trou. Il faut un arbitre commun pour le fermer. Un verrou partagé hors de la base ferait aussi attendre, mais la contrainte protège même d'un code qui oublie le verrou.
 - La contrainte garantit, le verrou met de l'ordre, l'adaptateur traduit.
 - Un test de concurrence doit prouver que la course a eu lieu.
 - Pour savoir si un test voit un défaut, mettez le défaut.

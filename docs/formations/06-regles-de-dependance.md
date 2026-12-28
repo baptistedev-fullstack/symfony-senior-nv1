@@ -43,9 +43,21 @@ ruleset:
 
 ### Deux options sévères
 
-[composer.json](../../composer.json) définit `composer architecture` avec `--fail-on-uncovered` et `--report-uncovered`. Une classe qui n'entre dans aucune couche devient une erreur. Sans cela, un nouveau dossier `src/Services` échapperait à toutes les règles, en silence.
+[composer.json](../../composer.json) définit `composer architecture` avec `--fail-on-uncovered` et `--report-uncovered`. Utiliser une classe qui n'entre dans aucune couche devient une erreur.
 
 Il n'y a pas non plus de fichier d'exceptions. Deptrac sait en tenir un, pour adopter la règle peu à peu dans un vieux projet. Ici, le projet commence propre.
+
+### Le trou que Deptrac laisse
+
+Ces options ne regardent que les dépendances des classes **rangées**. Une classe hors de toute couche, que personne n'utilise, passe inaperçue. L'essai a été fait avec une classe dans un nouveau dossier `src/Services`, qui nommait Doctrine et `BookingRecord` : Deptrac a réussi, sans rien signaler. Un contrôleur est justement dans ce cas : Symfony l'appelle, mais aucune classe ne le nomme.
+
+[LayersTest](../../tests/Infrastructure/LayersTest.php) ferme ce trou. Il lit les couches dans `deptrac.yaml` et parcourt les fichiers de `src/` : chaque classe doit être dans une couche, et une seule. Le même essai le fait échouer :
+
+```text
+Services/Faute.php : hors de toute couche
+```
+
+Il tourne avec `composer test`, donc aussi dans la [CI](../ci-cd.md#quality). `src/Kernel.php`, seul fichier à la racine de `src/`, est rangé par son nom dans `Infrastructure`.
 
 ## Provoquer une faute
 
@@ -101,5 +113,5 @@ Le script vérifie aussi que le message cite la classe interdite. Une configurat
 ## À retenir
 
 - Une règle d'architecture qui n'est pas vérifiée finit par être oubliée.
-- Tout ce qui n'est pas rangé dans une couche doit être une erreur.
+- Une classe hors de toute couche doit être une erreur. Deptrac seul ne le garantit pas.
 - Un contrôle se teste aussi, avec une faute exprès.

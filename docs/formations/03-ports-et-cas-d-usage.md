@@ -2,7 +2,7 @@
 
 ## Un cas d'usage
 
-Un **cas d'usage** est une action que quelqu'un demande à l'application. Chacun est une classe de [src/Application](../../src/Application), avec une seule méthode publique, `__invoke()`, qui permet de l'appeler comme une fonction.
+Un **cas d'usage** est une action que quelqu'un demande à l'application. Chacun est une classe de [src/Application](../../src/Application), avec, en plus du constructeur, une seule méthode publique, `__invoke()`, qui permet de l'appeler comme une fonction.
 
 ### Les cas d'usage
 
@@ -14,7 +14,7 @@ Un **cas d'usage** est une action que quelqu'un demande à l'application. Chacun
 | [ViewBooking](../../src/Application/ViewBooking.php) | Relire une réservation |
 | [CancelBooking](../../src/Application/CancelBooking.php) | Annuler |
 
-Un cas d'usage **organise**, il ne décide pas. `BookRoom` demande l'heure, les chambres et les réservations. Les règles, elles, sont dans le domaine :
+Un cas d'usage **organise**, il ne décide pas. Même « cette chambre est-elle assez grande ? » est une question posée à [RoomCategory](../../src/Domain/RoomCategory.php). `BookRoom` demande l'heure, les chambres et les réservations. Les règles, elles, sont dans le domaine :
 
 ```php
 $free = array_diff($this->rooms->numbersIn($category->code), $this->bookings->takenRooms($stay));
@@ -73,7 +73,7 @@ Un port dit aussi ce qui peut mal se passer, avec ses propres mots :
 public function add(Booking $booking): void;
 ```
 
-[RoomAlreadyTaken](../../src/Application/Port/RoomAlreadyTaken.php) est rangée avec le port, et non avec les refus. Ce n'est pas une réponse à la personne : une autre chambre peut convenir. Le code d'erreur de PostgreSQL, lui, ne sort jamais de l'adaptateur.
+[RoomAlreadyTaken](../../src/Application/Port/RoomAlreadyTaken.php) est rangée avec le port, et non avec les refus. Ce n'est pas une réponse à la personne : une autre chambre peut convenir. L'adaptateur traduit le code d'erreur de PostgreSQL : le cas d'usage n'a pas à le connaître.
 
 ### Une interface seulement quand elle a une raison
 
@@ -102,7 +102,7 @@ L'horloge s'arrête aux cas d'usage. Le domaine reçoit un instant en argument (
 
 ## Qui relie un port à son adaptateur ?
 
-Symfony, dans [config/services.yaml](../../config/services.yaml). C'est le seul endroit qui connaît les deux côtés :
+Symfony, dans [config/services.yaml](../../config/services.yaml). Le choix est écrit à un seul endroit :
 
 ```yaml
 # Chaque port et l'adaptateur qui le remplit. L'horloge PSR-20 est déjà fournie par Symfony.

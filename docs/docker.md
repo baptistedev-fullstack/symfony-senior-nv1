@@ -24,7 +24,7 @@ Sans option, `docker build` construit la dernière : `production`. Elle pèse en
 
 **Ce que l'image ne contient pas** : Composer, les tests, Deptrac, la documentation, Git et les fichiers `.env` du dépôt. [.dockerignore](../.dockerignore) écarte d'avance les fichiers locaux.
 
-**Aucun secret n'est dans l'image.** Le cache est préparé avec des valeurs factices et reconnaissables. [verifier-image.sh](../tests/verifier-image.sh) prouve qu'il n'en reste aucune.
+**Aucun secret n'est copié dans l'image.** Ils arrivent au démarrage, par les variables. Le cache est préparé avec des valeurs factices et reconnaissables. [verifier-image.sh](../tests/verifier-image.sh) prouve qu'il n'en reste aucune.
 
 ### Le mode worker
 
@@ -53,9 +53,9 @@ Si une faille permettait d'exécuter du code dans le conteneur, ces réglages en
 |---|---|
 | Utilisateur 10001 | Le site ne tourne pas en `root`, le compte qui peut tout |
 | `read_only: true` | Le disque du conteneur ne s'écrit pas |
-| `tmpfs` | Quatre dossiers en mémoire, les seuls où écrire |
+| `tmpfs` | Quatre dossiers en mémoire, où le site peut écrire |
 | `cap_drop: [ALL]` | Aucun droit spécial du système |
-| `no-new-privileges` | Impossible d'en gagner |
+| `no-new-privileges` | Un programme ne peut pas en gagner en se lançant |
 
 ## Les variables
 

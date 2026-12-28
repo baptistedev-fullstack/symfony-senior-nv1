@@ -39,8 +39,8 @@ Trois affirmations, et leur preuve :
 | Affirmation | Preuve |
 |---|---|
 | Le métier fonctionne sans framework | `composer test:domaine` teste les règles et les cas d'usage sans charger une seule classe de Symfony ou de Doctrine |
-| Une dépendance dans le mauvais sens est refusée | `composer architecture` lance Deptrac, qui fait échouer la CI |
-| Deux personnes n'obtiennent jamais la même chambre aux mêmes dates | [tests/verifier-course.sh](tests/verifier-course.sh) envoie 50 demandes simultanées pour la dernière chambre : 1 acceptée, 49 refus clairs |
+| Une dépendance dans le mauvais sens est refusée | `composer architecture` lance Deptrac, et [LayersTest](tests/Infrastructure/LayersTest.php) vérifie qu'aucune classe ne lui échappe. Une faute fait échouer la CI |
+| Deux personnes n'obtiennent jamais la même chambre aux mêmes dates | Une contrainte de PostgreSQL l'interdit ([fiche 8](docs/formations/08-la-derniere-chambre.md)). [tests/verifier-course.sh](tests/verifier-course.sh) le montre : il envoie 50 demandes simultanées pour la dernière chambre : 1 acceptée, 49 refus clairs |
 
 Commencez par [le guide de formation](docs/formations/index.md). Si vous n'avez qu'une heure, lisez [la fiche 1](docs/formations/01-pourquoi-isoler-le-metier.md), puis [la fiche 9](docs/formations/09-defendre-ce-choix.md), qui dit aussi quand ne pas faire tout cela.
 
@@ -182,7 +182,7 @@ La dernière commande garde le terminal : `Ctrl+C` l'arrête.
 - **Une personne peut bloquer des chambres**, car il n'y a ni compte ni paiement. La limite de 10 envois du formulaire par heure et par adresse IP ne fait que la freiner. La console n'a pas de limite.
 - **Cette limite n'est pas exacte.** Des envois simultanés lisent le même compteur et peuvent la dépasser. En IPv6, toutes les adresses d'un même réseau `/64` partagent un compteur, car une personne en dispose souvent d'un entier : des voisins de réseau peuvent donc se gêner.
 - **Quiconque a la référence peut voir et annuler la réservation.** Elle est tirée au hasard, impossible à deviner en pratique. Ne la partagez pas.
-- **Deux annulations vraiment simultanées réussissent toutes les deux.** Le résultat est le même, la réservation est annulée, mais la seconde personne ne lit pas « déjà annulée ». Voir [la fiche 8](docs/formations/08-la-derniere-chambre.md#ce-qui-nest-pas-protégé).
+- **Deux annulations vraiment simultanées peuvent réussir toutes les deux.** Le résultat est le même, la réservation est annulée, mais la seconde personne ne lit pas « déjà annulée ». Voir [la fiche 8](docs/formations/08-la-derniere-chambre.md#ce-qui-nest-pas-protégé).
 
 **L'image et la CI**
 

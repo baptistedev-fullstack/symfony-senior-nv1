@@ -301,18 +301,47 @@ final class DocsConsistencyTest extends KernelTestCase
         $versions = $this->read('docs/versions.md');
         $digests = [];
         foreach (['Dockerfile', 'compose.yaml', 'compose.prod.yaml', ...array_map($this->fromRoot(...), glob(self::ROOT.'/tests/*.sh') ?: [])] as $file) {
-            preg_match_all('/([\w\/-]+)@sha256:([0-9a-f]{12})/', $this->read($file), $images, \PREG_SET_ORDER);
+            $content = $this->read($file);
+            preg_match_all('/([\w\/-]+)@sha256:([0-9a-f]{12})/', $content, $images, \PREG_SET_ORDER);
             foreach ($images as [, $name, $digest]) {
-                $digests[$digest] = $name;
+                // L'étiquette est en commentaire, sur la ligne qui précède l'empreinte.
+                $tag = self::firstMatch('~# (?:Étiquette correspondante : )?'.preg_quote($name, '~').':([\w.-]+).*\n.*@sha256:'.$digest.'~', $content);
+                $digests[$digest] = "$name:$tag";
             }
         }
-        preg_match_all('/^\| `([^`:]+):[^`]+` \| `([0-9a-f]{12})` \|/m', $versions, $rows);
+        preg_match_all('/^\| `([^`]+)` \| `([0-9a-f]{12})` \|/m', $versions, $rows);
         self::assertSameTable($digests, array_combine($rows[2], $rows[1]));
 
         preg_match_all('/uses: ([\w\/-]+)@[0-9a-f]{40} # (v[\d.]+)/', $this->read('.github/workflows/ci.yml'), $actions, \PREG_SET_ORDER);
         self::assertNotEmpty($actions);
         foreach ($actions as [, $action, $version]) {
             self::assertStringContainsString("`$action` $version", $versions);
+        }
+    }
+
+    /** « Nouveau » ou « plus ancien » : la version où le journal du paquet annonce l'élément pour la première fois. */
+    public function testVersionsOfTheNoveltiesMatchTheChangelogs(): void
+    {
+        $versions = $this->read('docs/versions.md');
+        foreach ([
+            ['`cache:`', 'Cache', 'cache', 'Add `CacheBundle`'],
+            ['`rate_limiter:`', 'RateLimiter', 'rate-limiter', 'Add `RateLimiterBundle`'],
+            ['`router:`', 'Routing', 'routing', 'Add `RouterBundle`'],
+            ['`#[AsCallable]`', 'DependencyInjection', 'dependency-injection', 'Add `#[AsCallable]`'],
+            ['`#[RateLimit]`', 'HttpKernel', 'http-kernel', 'Add `#[RateLimit]`'],
+            ['jetons CSRF', 'FrameworkBundle', 'framework-bundle', 'Add `framework.csrf_protection.stateless_token_ids`'],
+        ] as [$element, $component, $package, $announcement]) {
+            $since = null;
+            foreach (explode("\n", $this->read("vendor/symfony/$package/CHANGELOG.md")) as $line) {
+                if (1 === preg_match('/^\d+\.\d+$/', $line)) {
+                    $since = $line;
+                }
+                if (str_starts_with($line, " * $announcement")) {
+                    break;
+                }
+            }
+            self::assertStringStartsWith(" * $announcement", $line, "$package : annonce introuvable.");
+            self::assertMatchesRegularExpression('/^\|.*'.preg_quote($element, '/').".*\\| $component $since \\|/m", $versions, $element);
         }
     }
 

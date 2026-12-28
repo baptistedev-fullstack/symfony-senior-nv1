@@ -1,6 +1,12 @@
 # Versions
 
-Les versions de ce niveau. [DocsConsistencyTest](../tests/Docs/DocsConsistencyTest.php) compare ce document à [composer.lock](../composer.lock), au [Dockerfile](../Dockerfile), aux fichiers Compose, aux scripts et à [ci.yml](../.github/workflows/ci.yml) : il échoue si une version ne correspond plus. Une seule lui échappe, celle de Caddy, relevée à la main dans l'image.
+Les versions de ce niveau. [DocsConsistencyTest](../tests/Docs/DocsConsistencyTest.php) compare ce document à [composer.lock](../composer.lock), au [Dockerfile](../Dockerfile), aux fichiers Compose, aux scripts, à [ci.yml](../.github/workflows/ci.yml) et au journal des changements des paquets Symfony. Il échoue si une version ne correspond plus.
+
+**Relevé à la main**, donc à relire à chaque mise à jour :
+
+- la version de Caddy, lue dans l'image avec `frankenphp version` ;
+- le lien entre une étiquette et son empreinte : le test compare cette page aux commentaires du code, sans interroger le registre ;
+- les versions de DoctrineBundle, de l'ORM et de PHP citées dans [les nouveautés](#ce-qui-est-nouveau-et-ce-qui-ne-lest-pas).
 
 ## Socle
 
@@ -31,11 +37,13 @@ Les actions de la CI sont épinglées de la même façon, par l'empreinte de leu
 
 ### Nouveau avec Symfony 8.2
 
-| Nouveauté | Paquet | Dans ce projet |
+| Nouveauté | Depuis | Dans ce projet |
 |---|---|---|
-| `auto_discover_entities` trouve les entités à leurs attributs | DoctrineBundle 3.4, avec Symfony 8.2 | [doctrine.yaml](../config/packages/doctrine.yaml), [fiche 4](formations/04-entites-separees.md#trouver-les-entités-hors-de-srcentity) |
-| Chaque composant se règle à sa propre racine (`cache:`, `rate_limiter:`, `router:`) | Les composants concernés | [cache.yaml](../config/packages/cache.yaml), [rate_limiter.yaml](../config/packages/rate_limiter.yaml) |
-| `#[AsCallable]` fait d'une méthode un service | DependencyInjection | Essayé, puis **écarté** : [fiche 9](formations/09-defendre-ce-choix.md) |
+| `auto_discover_entities` trouve les entités à leurs attributs | DoctrineBundle 3.4, avec Symfony 8.2 et ORM 3.6 | [doctrine.yaml](../config/packages/doctrine.yaml), [fiche 4](formations/04-entites-separees.md#trouver-les-entités-hors-de-srcentity) |
+| Le cache se règle à sa propre racine, `cache:` | Cache 8.2 | [cache.yaml](../config/packages/cache.yaml) |
+| De même pour la limite d'envois, `rate_limiter:` | RateLimiter 8.2 | [rate_limiter.yaml](../config/packages/rate_limiter.yaml) |
+| De même pour les routes, `router:` | Routing 8.2 | [routing.yaml](../config/packages/routing.yaml) |
+| `#[AsCallable]` fait d'une méthode un service | DependencyInjection 8.2 | Essayé, puis **écarté** : [fiche 9](formations/09-defendre-ce-choix.md) |
 
 ### Plus ancien, à ne pas confondre
 

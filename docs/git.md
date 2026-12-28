@@ -6,7 +6,7 @@ Les bases (commit, branche, index, pull request) sont dans [la fiche du premier 
 
 | Branche | Rôle |
 |---|---|
-| `main` | Toujours en état de marche. Chaque arrivée publie une image ([ci-cd.md](ci-cd.md)) |
+| `main` | Doit rester en état de marche. Une arrivée publie une image si la CI réussit ([ci-cd.md](ci-cd.md)) |
 | `feat/reservations-hotel` | La construction de ce niveau |
 
 Une branche sert à un seul sujet, et rejoint `main` par une pull request, une fois la CI verte.
@@ -54,6 +54,6 @@ Puis `git switch --detach` suivi de son identifiant, et `git switch main` pour r
 | `vendor/`, `var/` | Ils se refont avec une commande |
 | `hotel.env` | Les secrets de production. Le [README](../README.md#démarrage-avec-limage-publiée) le crée hors du dépôt |
 
-Les règles sont dans [.gitignore](../.gitignore). Les fichiers [.env](../.env), [.env.dev](../.env.dev) et [.env.test](../.env.test) sont commités : ils ne contiennent que des valeurs de développement, donc publiques. L'image de production refuse de démarrer avec elles ([docker.md](docker.md#le-refus-de-démarrer)).
+Les règles sont dans [.gitignore](../.gitignore). Les fichiers [.env](../.env), [.env.dev](../.env.dev) et [.env.test](../.env.test) sont commités : ils ne contiennent que des valeurs de développement, donc publiques. L'image de production refuse leurs valeurs de `APP_SECRET` ([docker.md](docker.md#le-refus-de-démarrer)).
 
 Un secret commité par erreur reste dans l'historique, même supprimé ensuite. Il faut le remplacer, pas seulement l'effacer.

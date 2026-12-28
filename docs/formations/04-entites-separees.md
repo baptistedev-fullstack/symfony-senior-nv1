@@ -74,7 +74,7 @@ public function save(Booking $booking): void
 
 ## Le champ oublié
 
-C'est le risque propre à cette approche. Vous ajoutez une propriété à `Booking`, vous oubliez une ligne dans le traducteur : la valeur est perdue, sans erreur.
+C'est le risque propre à cette approche. Vous ajoutez une propriété à `Booking`, vous oubliez une ligne dans le traducteur. Si la colonne est obligatoire, PostgreSQL refuse la ligne. Si elle peut être vide, comme `cancelledAt`, **la valeur est perdue sans erreur**.
 
 Trois protections, qui n'attrapent pas la même chose :
 
@@ -84,7 +84,7 @@ Trois protections, qui n'attrapent pas la même chose :
 | `testEveryRecordPropertyIsTranslated` | Une colonne ajoutée à `BookingRecord`, mais oubliée par le traducteur |
 | `testEveryBookingPropertyIsTranslated` | Une propriété ajoutée à `Booking` avec une valeur par défaut, mais sans colonne |
 
-Les deux derniers sont dans [BookingTranslatorTest](../../tests/Infrastructure/BookingTranslatorTest.php). Ils lisent la liste des propriétés dans la classe elle-même : une propriété neuve est contrôlée sans toucher au test.
+Les deux derniers sont dans [BookingTranslatorTest](../../tests/Infrastructure/BookingTranslatorTest.php). Ils lisent la liste des propriétés dans la classe elle-même : l'oubli d'une propriété neuve est vu sans toucher au test. Une fois le champ traduit, il faut encore lui donner deux valeurs différentes dans les données du test : il échoue jusque-là.
 
 **Essayez.** Retirez cette ligne de `BookingTranslator` :
 
@@ -92,7 +92,7 @@ Les deux derniers sont dans [BookingTranslatorTest](../../tests/Infrastructure/B
 $record->cancelledAt = $booking->cancelledAt;
 ```
 
-Puis lancez les tests qui la concernent :
+Puis lancez les tests qui la concernent. Ils ont besoin de la base de test : si vous ne l'avez jamais créée, lancez d'abord `docker compose run --rm app composer test:base`.
 
 ```bash
 docker compose run --rm app vendor/bin/phpunit --filter 'BookingTranslator|DoctrineBookings'
@@ -110,14 +110,19 @@ Remettez le fichier en place : `git restore src/Infrastructure/Persistence/Booki
 
 ## Trouver les entités hors de `src/Entity`
 
-Doctrine cherche d'habitude les entités dans `src/Entity`. Les nôtres sont dans `src/Infrastructure/Persistence`. Une option de DoctrineBundle, qui demande Symfony 8.2, suffit, dans [doctrine.yaml](../../config/packages/doctrine.yaml) :
+Doctrine cherche d'habitude les entités dans `src/Entity`. Les nôtres sont dans `src/Infrastructure/Persistence`. DoctrineBundle sait les y trouver, avec Symfony 8.2 et ORM 3.6 au moins. Le réglage est dans [doctrine.yaml](../../config/packages/doctrine.yaml) :
 
 ```yaml
 # Les entités sont hors de src/Entity, dans Infrastructure/Persistence : Doctrine les trouve à leurs attributs.
 auto_discover_entities: true
 ```
 
-Elle utilise les classes que Symfony a déjà parcourues dans `src/` et garde celles qui ont l'attribut d'une entité. Sans elle, il faudrait écrire une section `mappings`, avec un dossier et un préfixe d'espace de noms. Elle remplace aussi `auto_mapping`.
+Elle utilise les classes que Symfony a déjà parcourues dans `src/` et garde celles qui ont l'attribut d'une entité. Il n'y a donc pas de section `mappings` à écrire, avec un dossier et un préfixe d'espace de noms.
+
+**Cette ligne n'est pas indispensable ici.** Quand ni `mappings` ni `auto_mapping` n'est réglé, DoctrineBundle active la recherche de lui-même. Ligne retirée, les trois entités sont encore trouvées (essayé). Elle apporte deux choses :
+
+- le choix se voit, au lieu de dépendre d'un comportement par défaut ;
+- si une condition manque, DoctrineBundle s'arrête avec un message qui la nomme (lu dans son code). Sans la ligne, il renoncerait à la recherche sans le dire.
 
 Le dossier peut donc suivre l'architecture, et non l'inverse.
 
