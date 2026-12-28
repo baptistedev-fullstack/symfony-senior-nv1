@@ -69,7 +69,7 @@ Les refus, un par règle, sans message :
 | [Console/CreateBookingCommand.php](../src/Infrastructure/Console/CreateBookingCommand.php) | `app:booking:create` |
 | [Console/CancelBookingCommand.php](../src/Infrastructure/Console/CancelBookingCommand.php) | `app:booking:cancel` |
 | [Console/InstallHotelCommand.php](../src/Infrastructure/Console/InstallHotelCommand.php) | `app:hotel:install` |
-| [Console/ConsoleInput.php](../src/Infrastructure/Console/ConsoleInput.php) | Lit les dates tapées en console |
+| [Console/ConsoleInput.php](../src/Infrastructure/Console/ConsoleInput.php) | Lit les dates et le nombre de personnes tapés en console |
 | [Console/InvalidInput.php](../src/Infrastructure/Console/InvalidInput.php) | Une saisie illisible en console |
 | [Persistence/DoctrineBookings.php](../src/Infrastructure/Persistence/DoctrineBookings.php) | Remplit le port `Bookings` |
 | [Persistence/DoctrineRooms.php](../src/Infrastructure/Persistence/DoctrineRooms.php) | Remplit le port `Rooms` |
@@ -218,7 +218,7 @@ Les scripts, lancés contre la vraie image ou les vrais outils ([ci-cd.md](ci-cd
 |---|---|
 | [README.md](../README.md) | Le point de départ |
 | [LICENSE](../LICENSE) | La licence MIT |
-| [AGENTS.md](../AGENTS.md) | Des conseils pour les assistants de code, posés par Symfony |
+| [AGENTS.md](../AGENTS.md) | Les règles du projet pour les assistants de code |
 | [composer.json](../composer.json) | Les paquets et les commandes `composer …` |
 | [composer.lock](../composer.lock) | Les versions exactes |
 | [symfony.lock](../symfony.lock) | Les recettes installées |

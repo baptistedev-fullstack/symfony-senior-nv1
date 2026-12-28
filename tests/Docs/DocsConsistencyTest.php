@@ -306,6 +306,8 @@ final class DocsConsistencyTest extends KernelTestCase
             foreach ($images as [, $name, $digest]) {
                 // L'étiquette est en commentaire, sur la ligne qui précède l'empreinte.
                 $tag = self::firstMatch('~# (?:Étiquette correspondante : )?'.preg_quote($name, '~').':([\w.-]+).*\n.*@sha256:'.$digest.'~', $content);
+                // La même image sert à deux fichiers Compose : chacun doit porter la même étiquette.
+                self::assertSame($digests[$digest] ?? "$name:$tag", "$name:$tag", $file);
                 $digests[$digest] = "$name:$tag";
             }
         }
@@ -474,7 +476,7 @@ final class DocsConsistencyTest extends KernelTestCase
     /** @return list<string> */
     private function markdownFiles(): array
     {
-        $files = [self::ROOT.'/README.md', ...glob(self::ROOT.'/docs/*.md') ?: [], ...glob(self::ROOT.'/docs/formations/*.md') ?: []];
+        $files = [self::ROOT.'/README.md', self::ROOT.'/AGENTS.md', ...glob(self::ROOT.'/docs/*.md') ?: [], ...glob(self::ROOT.'/docs/formations/*.md') ?: []];
 
         return array_values(array_filter($files, static fn (string $file): bool => 1 !== preg_match('/ \d+\.md$/', $file)));
     }

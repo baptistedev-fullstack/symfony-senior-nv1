@@ -14,6 +14,16 @@ Ce n'est pas prévu, et ce n'est pas l'argument. Le port sert dès aujourd'hui, 
 
 D'ailleurs, changer de base coûterait cher ici : la garantie contre la double réservation repose sur une contrainte propre à PostgreSQL ([fiche 8](08-la-derniere-chambre.md)). Le port cache cette dépendance au métier, il ne la supprime pas.
 
+## « Votre règle la plus importante est en SQL, pas dans le domaine »
+
+C'est vrai. `Stay::overlaps()` dit quand deux séjours se croisent, mais le site ne l'appelle jamais : elle sert aux tests et à la version en mémoire. En production, la règle est réécrite dans la requête de [DoctrineBookings](../../src/Infrastructure/Persistence/DoctrineBookings.php) et dans la contrainte `EXCLUDE`.
+
+C'est un choix, pour deux raisons. Filtrer en PHP obligerait à charger toutes les réservations. Et seule la base peut départager deux demandes simultanées ([fiche 8](08-la-derniere-chambre.md)).
+
+Le risque est qu'une écriture change sans les autres. [BookingsContract](../../tests/Contract/BookingsContract.php) les compare sur neuf positions de séjour, jour du départ compris ([fiche 2](02-le-domaine.md#une-règle-écrite-trois-fois)). Il ne les réunit pas : une nouvelle règle s'écrit toujours trois fois.
+
+L'isolation a donc une limite : une règle qui porte sur **toutes** les réservations à la fois finit souvent dans la base. Celles qui portent sur une seule réservation restent dans le domaine.
+
 ## « Pourquoi pas des attributs Doctrine dans le domaine ? »
 
 C'est ce que montre la documentation de Symfony, et c'est défendable : une seule classe, pas de traducteur, pas de champ oublié.
@@ -112,7 +122,7 @@ Cela suffit, car **chaque cas d'usage n'écrit qu'une réservation**. Avec son s
 **Ce qui changerait avec deux agrégats.** Imaginez qu'il faille aussi enregistrer une facture, par un second port. Chaque adaptateur validerait sa part seul. Si la facture échouait, la réservation resterait. Il faudrait alors (déduit, non essayé ici) :
 
 - soit une transaction autour du cas d'usage entier, ouverte par l'infrastructure ou demandée par un port. L'essai de la chambre suivante serait à revoir : après une erreur, PostgreSQL refuse la suite de la transaction, sauf retour à un point de sauvegarde ;
-- soit accepter un délai : enregistrer la réservation, puis créer la facture après, avec de nouveaux essais en cas d'échec.
+- soit accepter un délai : enregistrer la réservation, puis créer la facture après, avec de nouveaux essais en cas d'échec. L'intention (« facture à créer ») s'enregistre alors dans la même transaction que la réservation, dans une table à part : c'est le modèle *outbox*. Sans lui, un arrêt du site entre les deux perdrait la facture sans laisser de trace.
 
 La bonne question vient avant : ces deux choses doivent-elles vraiment changer au même instant ?
 
@@ -143,7 +153,7 @@ La dernière ligne mérite qu'on s'y arrête : **ce n'est pas tout ou rien**. Un
 
 Les signes qui poussent, à l'inverse, vers cette architecture :
 
-- la même règle est écrite à deux endroits, et les deux versions divergent ;
+- la même règle est écrite à deux endroits, et les deux versions divergent sans qu'un test le voie ;
 - tester une règle demande de démarrer une base ;
 - plusieurs entrées (web, console, API, file de messages) font la même chose ;
 - le métier change souvent, et doit vivre des années.

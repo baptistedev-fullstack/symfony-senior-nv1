@@ -39,7 +39,7 @@ Trois affirmations, et leur preuve :
 | Affirmation | Preuve |
 |---|---|
 | Le métier fonctionne sans framework | `composer test:domaine` teste les règles et les cas d'usage sans charger une seule classe de Symfony ou de Doctrine |
-| Une dépendance dans le mauvais sens est refusée | `composer architecture` lance Deptrac, et [LayersTest](tests/Infrastructure/LayersTest.php) vérifie qu'aucune classe ne lui échappe. Une faute fait échouer la CI |
+| Une dépendance dans le mauvais sens est refusée | `composer architecture` lance Deptrac, et [LayersTest](tests/Infrastructure/LayersTest.php) vérifie que chaque fichier de `src/` est dans une couche. Seule une seconde classe écrite dans `src/Kernel.php` passerait inaperçue. Une faute fait échouer la CI |
 | Deux personnes n'obtiennent jamais la même chambre aux mêmes dates | Une contrainte de PostgreSQL l'interdit ([fiche 8](docs/formations/08-la-derniere-chambre.md)). [tests/verifier-course.sh](tests/verifier-course.sh) le montre : il envoie 50 demandes simultanées pour la dernière chambre : 1 acceptée, 49 refus clairs |
 
 Commencez par [le guide de formation](docs/formations/index.md). Si vous n'avez qu'une heure, lisez [la fiche 1](docs/formations/01-pourquoi-isoler-le-metier.md), puis [la fiche 9](docs/formations/09-defendre-ce-choix.md), qui dit aussi quand ne pas faire tout cela.
@@ -181,11 +181,13 @@ La dernière commande garde le terminal : `Ctrl+C` l'arrête.
 
 - **Une personne peut bloquer des chambres**, car il n'y a ni compte ni paiement. La limite de 10 envois du formulaire par heure et par adresse IP ne fait que la freiner. La console n'a pas de limite.
 - **Cette limite n'est pas exacte.** Des envois simultanés lisent le même compteur et peuvent la dépasser. En IPv6, toutes les adresses d'un même réseau `/64` partagent un compteur, car une personne en dispose souvent d'un entier : des voisins de réseau peuvent donc se gêner.
+- **Un envoi refusé compte aussi dans la limite**, même s'il vient d'un autre site. Une page piégée peut donc épuiser les 10 envois d'un visiteur, qui ne pourra plus réserver pendant une heure au plus. Elle ne peut pas réserver à sa place.
 - **Quiconque a la référence peut voir et annuler la réservation.** Elle est tirée au hasard, impossible à deviner en pratique. Ne la partagez pas.
 - **Deux annulations vraiment simultanées peuvent réussir toutes les deux.** Le résultat est le même, la réservation est annulée, mais la seconde personne ne lit pas « déjà annulée ». Voir [la fiche 8](docs/formations/08-la-derniere-chambre.md#ce-qui-nest-pas-protégé).
 
 **L'image et la CI**
 
+- **Après un redémarrage de la base, des visiteurs peuvent voir une erreur 500.** `/sante/pret` répond déjà « ok », mais chaque worker peut encore échouer une fois, puis se répare seul. Voir [docker.md](docs/docker.md#si-la-base-redémarre).
 - **`amd64` seulement.** Sur un Mac récent, il faut `--platform linux/amd64`.
 - **Le scan de failles ne voit pas PHP.** PHP est compilé dans l'image de base, et Trivy, l'outil de scan, ne le reconnaît pas. Une faille de PHP ne serait donc pas signalée. Voir [ci-cd.md](docs/ci-cd.md#ce-que-le-scan-ne-voit-pas).
 - **Un commit de `main` peut rester sans image `sha-…`**, si plusieurs arrivent de près. Voir [ci-cd.md](docs/ci-cd.md#latest-et-sha-).

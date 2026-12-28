@@ -75,7 +75,7 @@ sequenceDiagram
 | L'adaptateur traduit la réservation en ligne de table | [BookingTranslator](../../src/Infrastructure/Persistence/BookingTranslator.php), [fiche 4](04-entites-separees.md) |
 | La base refuse un chevauchement | [DoctrineBookings](../../src/Infrastructure/Persistence/DoctrineBookings.php), [fiche 8](08-la-derniere-chambre.md) |
 
-La commande `app:booking:create` suit le même trajet : seules la lecture de la saisie et la réponse changent.
+La commande `app:booking:create` suit le même trajet : la lecture de la saisie et la réponse changent, et la limite d'envois par heure ne vaut que pour le web.
 
 ## Le vocabulaire
 

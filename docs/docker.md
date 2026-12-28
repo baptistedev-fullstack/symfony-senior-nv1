@@ -128,6 +128,14 @@ Le Caddyfile couvre ce qu'écrit le serveur, `RedactSecrets` ce qu'écrit Symfon
 
 Docker ne pose que la première. Si la base tombe, le site n'est pas malade : le relancer ne réparerait rien.
 
+### Si la base redémarre
+
+Chaque worker garde sa connexion à la base. Quand la base redémarre, ces connexions sont mortes, et un worker ne l'apprend qu'en répondant à un visiteur : il donne une erreur 500, puis ouvre une nouvelle connexion. **Chaque worker peut donc échouer, une seule fois**, parfois bien après le redémarrage.
+
+`/sante/pret` répond « ok » avant la fin de ces erreurs. Cette page essaie une seconde fois avec une connexion neuve, ce que les autres pages ne font pas.
+
+Mesuré avec 16 workers, dont 9 avaient une connexion ouverte : `/sante/pret` répond « ok », puis 7 recherches sur 240 donnent une erreur 500. C'est une limite acceptée, car un redémarrage est rare. Pour l'éviter après un redémarrage prévu, relancez aussi le site : `docker compose restart app`. Le [niveau précédent](https://github.com/baptistedev-fullstack/symfony-junior-plus-plus-nv5/blob/main/docs/formations/03-classique-ou-worker.md) montre un nouvel essai sur une page choisie.
+
 ## Le développement
 
 Dans [compose.yaml](../compose.yaml), PHP vient de l'étape `dev`. Toute commande passe par lui :
