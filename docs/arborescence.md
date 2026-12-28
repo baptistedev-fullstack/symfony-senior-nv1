@@ -63,6 +63,7 @@ Les refus, un par règle, sans message :
 | [Web/SearchController.php](../src/Infrastructure/Web/SearchController.php) | La page de recherche |
 | [Web/BookingController.php](../src/Infrastructure/Web/BookingController.php) | Réserver, revoir, annuler |
 | [Web/HealthController.php](../src/Infrastructure/Web/HealthController.php) | Les deux adresses de santé |
+| [Web/HostPattern.php](../src/Infrastructure/Web/HostPattern.php) | L'hôte accepté, tiré de `DEFAULT_URI` |
 | [Web/Form/SearchType.php](../src/Infrastructure/Web/Form/SearchType.php) | Le formulaire de recherche |
 | [Web/Form/BookingType.php](../src/Infrastructure/Web/Form/BookingType.php) | Le formulaire de réservation |
 | [Console/SearchRoomsCommand.php](../src/Infrastructure/Console/SearchRoomsCommand.php) | `app:rooms:search` |
@@ -165,6 +166,7 @@ Les refus, un par règle, sans message :
 | [Infrastructure/Web/CancellationTest.php](../tests/Infrastructure/Web/CancellationTest.php) | L'annulation et la protection CSRF |
 | [Infrastructure/Web/ErrorPagesTest.php](../tests/Infrastructure/Web/ErrorPagesTest.php) | Les pages d'erreur |
 | [Infrastructure/Web/HealthTest.php](../tests/Infrastructure/Web/HealthTest.php) | Les adresses de santé |
+| [Infrastructure/Web/TrustedHostsTest.php](../tests/Infrastructure/Web/TrustedHostsTest.php) | Le refus d'un hôte étranger |
 | [Docker/DockerSetupTest.php](../tests/Docker/DockerSetupTest.php) | Les réglages de Docker |
 | [Docker/VerifyEnvironmentTest.php](../tests/Docker/VerifyEnvironmentTest.php) | Le refus de démarrer |
 | [Docker/CiWorkflowTest.php](../tests/Docker/CiWorkflowTest.php) | Les règles de la CI |
