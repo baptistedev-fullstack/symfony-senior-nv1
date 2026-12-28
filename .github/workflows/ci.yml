@@ -132,9 +132,10 @@ jobs:
           # Une exécution relancée remplace l'image de la précédente.
           overwrite: true
 
-  # Le seul job qui écrit. Il ne construit rien : il envoie l'image que le job docker a testée.
+  # Le seul job qui écrit. Il ne construit rien : il envoie l'image que le job docker a testée. Une copie du dépôt (fork) ne
+  # publie rien : elle n'a pas le droit d'écrire dans ce paquet.
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.repository == 'baptistedev-fullstack/symfony-senior-nv1' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [quality, docker]
     runs-on: ubuntu-24.04
     timeout-minutes: 15

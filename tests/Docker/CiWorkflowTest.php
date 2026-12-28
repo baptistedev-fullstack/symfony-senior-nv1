@@ -18,7 +18,7 @@ final class CiWorkflowTest extends TestCase
     {
         $publish = $this->jobs()['publish'];
 
-        self::assertSame("github.event_name == 'push' && github.ref == 'refs/heads/main'", $publish['if']);
+        self::assertSame("github.repository == 'baptistedev-fullstack/symfony-senior-nv1' && github.event_name == 'push' && github.ref == 'refs/heads/main'", $publish['if']);
         self::assertEqualsCanonicalizing(['quality', 'docker'], $publish['needs']);
         self::assertSame('${{ steps.image.outputs.id }}', $this->jobs()['docker']['outputs']['image-id']);
 
@@ -26,6 +26,8 @@ final class CiWorkflowTest extends TestCase
         foreach ($publish['steps'] as $index => $step) {
             $run = $step['run'] ?? '';
             self::assertDoesNotMatchRegularExpression('/\b(build|buildx|bake|compose|commit|import)\b/', $run);
+            // Une liste fermée : ni « docker push », réservé à envoyer-image.sh, ni « docker pull » ou « docker run » d'une autre image.
+            self::assertDoesNotMatchRegularExpression('/\bdocker\s+(?!(?:load|tag|login|logout|image inspect)\s)/', $run);
             self::assertStringNotContainsString('build-push-action', $step['uses'] ?? '');
             if (str_contains($run, 'docker load')) {
                 $check = $index;
@@ -78,8 +80,12 @@ final class CiWorkflowTest extends TestCase
         preg_match_all('/ AS (\S+)$/m', $dockerfile, $stages);
         array_push($images, ...$frontends[1], ...array_diff($bases[1], $stages[1]));
         foreach (glob(self::ROOT.'/tests/*.sh') ?: [] as $script) {
-            preg_match_all('/\b(?:grafana\/k6|aquasec\/trivy|registry)[@:][^\s\'"]+/', (string) preg_replace('/^\s*#.*$/m', '', (string) file_get_contents($script)), $tools);
-            array_push($images, ...$tools[0]);
+            array_push($images, ...$this->imagesOf((string) file_get_contents($script)));
+        }
+        foreach ($this->jobs() as $job) {
+            foreach ($job['steps'] as $step) {
+                array_push($images, ...$this->imagesOf($step['run'] ?? ''));
+            }
         }
 
         // Les images construites ici n'ont pas d'empreinte connue d'avance.
@@ -105,6 +111,36 @@ final class CiWorkflowTest extends TestCase
                 self::assertLessThanOrEqual($latest, $exception['expired_at'], "$name : 30 jours au plus.");
             }
         }
+    }
+
+    /**
+     * Les images qu'un script nomme lui-même : après « docker run », « create » ou « pull », après « lancer » (tests/commun.sh), et
+     * après FROM dans un Dockerfile écrit par le script. Une variable est remplacée par ses valeurs écrites dans le même script.
+     *
+     * @return list<string>
+     */
+    private function imagesOf(string $script): array
+    {
+        $script = (string) preg_replace(['/(?:^|\s)#\s.*$/m', '/\\\\\n/'], ['', ' '], $script);
+        $word = '(?:"(?:\\\\.|[^"\\\\])*"|\'[^\']*\'|[^\s"\'])+';
+        // Une option inconnue avec une valeur ferait prendre cette valeur pour l'image : le test échoue, et on complète la liste.
+        $option = '(?:-e|-p|--name|--network|--user|--volume|--entrypoint)[ \t]+'.$word.'|-'.$word.'|"\$@"|"\$\{\w+\[@\]\}"';
+        preg_match_all('/\b(?:docker\s+(?:run|create|pull)|lancer)[ \t]+(?:(?:'.$option.')[ \t]+)*+('.$word.')/', $script, $commands);
+        preg_match_all('/(?:^|["\'])FROM\s+([^\s\\\\"\']+)/m', $script, $bases);
+
+        $images = [];
+        foreach ([...$commands[1], ...array_diff($bases[1], ['%s'])] as $image) {
+            $image = trim($image, '"\'');
+            if (1 === preg_match('/^\$\{?(\w+)\}?$/', $image, $variable)) {
+                preg_match_all('/\b'.$variable[1].'=["\']?([^\s"\']+)/', $script, $values);
+                array_push($images, ...$values[1]);
+            } else {
+                $images[] = $image;
+            }
+        }
+
+        // Une valeur qui contient une variable vient d'un argument, ou désigne une image construite par le script.
+        return array_values(array_filter($images, static fn (string $image): bool => !str_contains($image, '$')));
     }
 
     /** Lance l'étape avec un faux Docker, dont l'image chargée a l'identifiant $loaded. */

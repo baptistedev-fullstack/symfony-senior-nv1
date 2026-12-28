@@ -1,4 +1,4 @@
-# Lu par verifier-image.sh et verifier-course.sh avec « source ». Compatible bash 3.2 (macOS) et bash 5.
+# Lu avec « source » par verifier-image.sh, verifier-course.sh, scanner-image.sh et verifier-envoi.sh. Compatible bash 3.2 (macOS) et bash 5.
 set -euo pipefail
 export LC_ALL=C
 

@@ -8,7 +8,7 @@ preparer senior-nv1-course "${1:-}"
 export BOOKING_LIMIT=100000
 
 # grafana/k6:2.4.0
-k6='grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e'
+k6='grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276'
 courses=5
 
 journal_contient() { # texte : nombre de lignes du journal de PostgreSQL
