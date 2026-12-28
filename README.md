@@ -218,7 +218,7 @@ La dernière commande garde le terminal : `Ctrl+C` l'arrête.
 ## Navigation dans le parcours
 
 - Niveau précédent : [symfony-junior-plus-plus-nv5](https://github.com/baptistedev-fullstack/symfony-junior-plus-plus-nv5), un raccourcisseur d'URL livré et surveillé.
-- Niveau suivant : `symfony-senior-nv2` (à venir).
+- Niveau suivant : [symfony-senior-nv2](https://github.com/baptistedev-fullstack/symfony-senior-nv2), un suivi de dépenses en CQRS.
 
 ## Licence
 

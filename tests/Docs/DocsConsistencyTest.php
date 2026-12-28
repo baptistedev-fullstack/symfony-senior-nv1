@@ -156,8 +156,8 @@ final class DocsConsistencyTest extends KernelTestCase
             '/\.(?:php|js|twig|yaml|yml|sh|md):\d+|#L\d+|\blignes? \d+\b/iu' => 'un numéro de ligne',
             '/\b\d+ (?:tests?|assertions?)\b/iu' => 'un nombre de tests, vite périmé',
             '/\x{2014}/u' => 'un tiret long',
-            // Senior-Nv2 n'existe pas encore : son nom, sans lien.
-            '~github\.com/[\w-]+/symfony-senior-nv2~' => 'un lien mort',
+            // Senior-Nv3 n'existe pas encore : son nom, sans lien.
+            '~github\.com/[\w-]+/symfony-senior-nv3~' => 'un lien mort',
         ];
 
         $found = [];
