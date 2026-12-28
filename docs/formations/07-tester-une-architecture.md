@@ -48,6 +48,8 @@ abstract private function bookings(): Bookings;
 - [InMemoryBookingsTest](../../tests/Contract/InMemoryBookingsTest.php) y répond par la version en mémoire ;
 - [DoctrineBookingsTest](../../tests/Contract/DoctrineBookingsTest.php) y répond par PostgreSQL.
 
+Le contrat surveille aussi la règle des séjours qui se croisent, écrite en PHP et dans la base ([fiche 2](02-le-domaine.md#une-règle-écrite-trois-fois)).
+
 Le port `Rooms` a le sien, [RoomsContract](../../tests/Contract/RoomsContract.php).
 
 Le test PostgreSQL ajoute ses propres cas. Le plus important : Doctrine garde en mémoire les lignes déjà lues, donc relire tout de suite ne prouve pas que la base a la bonne valeur. `testABookingIsReadBackFromTheDatabase` vide cette mémoire avant de relire.

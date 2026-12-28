@@ -79,12 +79,16 @@ final class Booking
             throw new AlreadyCancelled();
         }
 
-        $now = self::instant($now);
-        if ($now > $this->cancellationDeadline()) {
+        if ($this->isTooLateToCancel($now)) {
             throw new CancellationTooLate();
         }
 
-        $this->cancelledAt = $now;
+        $this->cancelledAt = self::instant($now);
+    }
+
+    public function isTooLateToCancel(\DateTimeImmutable $now): bool
+    {
+        return self::instant($now) > $this->cancellationDeadline();
     }
 
     public function isCancelled(): bool

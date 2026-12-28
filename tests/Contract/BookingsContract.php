@@ -8,6 +8,7 @@ use App\Domain\Booking;
 use App\Domain\Money;
 use App\Domain\RoomCategory;
 use App\Domain\Stay;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Ce que tout adaptateur de Bookings doit faire. Il part sans aucune réservation.
@@ -61,6 +62,46 @@ trait BookingsContract
 
         self::assertEquals($first, $bookings->get('REF-1'));
         self::assertNull($bookings->get('REF-2'));
+    }
+
+    /**
+     * Toutes les positions d'un séjour par rapport à une réservation du 12 au 15 mars.
+     *
+     * @return iterable<string, array{string, string, bool}>
+     */
+    public static function staysAroundABooking(): iterable
+    {
+        yield 'départ le jour de l’arrivée' => ['2027-03-10', '2027-03-12', false];
+        yield 'arrivée le jour du départ' => ['2027-03-15', '2027-03-17', false];
+        yield 'seulement la première nuit' => ['2027-03-10', '2027-03-13', true];
+        yield 'seulement la dernière nuit' => ['2027-03-14', '2027-03-17', true];
+        yield 'mêmes dates' => ['2027-03-12', '2027-03-15', true];
+        yield 'même arrivée, plus court' => ['2027-03-12', '2027-03-13', true];
+        yield 'même départ, plus court' => ['2027-03-14', '2027-03-15', true];
+        yield 'à l’intérieur' => ['2027-03-13', '2027-03-14', true];
+        yield 'tout autour' => ['2027-03-11', '2027-03-16', true];
+    }
+
+    /**
+     * La règle est écrite trois fois : dans Stay, dans la requête de takenRooms() et dans la contrainte de la base.
+     */
+    #[DataProvider('staysAroundABooking')]
+    public function testEveryWritingOfTheOverlapRuleAgrees(string $arrival, string $departure, bool $overlaps): void
+    {
+        $bookings = $this->bookings();
+        $booked = self::booking('REF-1', arrival: '2027-03-12', departure: '2027-03-15');
+        $bookings->add($booked);
+        $other = self::booking('REF-2', arrival: $arrival, departure: $departure);
+
+        self::assertSame($overlaps, $booked->stay->overlaps($other->stay));
+        self::assertSame($overlaps ? [101] : [], $bookings->takenRooms($other->stay));
+        try {
+            $bookings->add($other);
+            $refused = false;
+        } catch (RoomAlreadyTaken) {
+            $refused = true;
+        }
+        self::assertSame($overlaps, $refused);
     }
 
     public function testAnotherBookingWorksRightAfterARefusal(): void

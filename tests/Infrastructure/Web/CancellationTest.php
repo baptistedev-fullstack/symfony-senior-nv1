@@ -23,16 +23,42 @@ final class CancellationTest extends HotelWebTestCase
 
     public function testCancellingTooLateSaysSo(): void
     {
-        $address = $this->bookAndGetAddress();
-        // Une seconde après la limite : 15 h à Paris, le 10 mars.
-        self::mockTime(new \DateTimeImmutable('2027-03-10 14:00:01', new \DateTimeZone('UTC')));
-        $this->client->request('GET', $address);
+        $this->bookAndGetAddress();
+        // La page est restée ouverte : elle a encore son bouton.
+        $this->client->followRedirect();
+        $form = $this->client->getCrawler()->selectButton('Annuler la réservation')->form();
+        self::mockTime(self::oneSecondTooLate());
 
-        $this->client->submitForm('Annuler la réservation');
+        $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Il est trop tard pour annuler', $this->page());
         self::assertNull(self::bookings()[0]['cancelled_at']);
+    }
+
+    public function testThePageOffersToCancelUntilTheDeadlineOnly(): void
+    {
+        $address = $this->bookAndGetAddress();
+
+        self::mockTime(self::oneSecondTooLate()->modify('-1 second'));
+        $this->client->request('GET', $address);
+        self::assertSelectorExists('form[action$="/annuler"] button');
+        self::assertStringContainsString('Annulation possible jusqu’au 10 mars 2027 à 15 h, heure de Paris.', $this->page());
+
+        self::mockTime(self::oneSecondTooLate());
+        $this->client->request('GET', $address);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('form');
+        self::assertStringNotContainsString('Annulation possible', $this->page());
+        self::assertStringContainsString('L’annulation n’est plus possible : la limite était le 10 mars 2027 à 15 h, heure de Paris.', $this->page());
+    }
+
+    /**
+     * La limite est 15 h à Paris, le 10 mars, cet instant compris.
+     */
+    private static function oneSecondTooLate(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('2027-03-10 14:00:01', new \DateTimeZone('UTC'));
     }
 
     /**

@@ -46,6 +46,8 @@ $available = ($this->search)($arrival, $departure, $guests);
 $category->checkCapacityFor($guests);
 ```
 
+Trois noms désignent ici la même idée : `QuoteStay` est l'action, [AvailableCategory](../../src/Application/AvailableCategory.php) l'objet qu'elle rend, et `offer` le nom de cet objet dans les gabarits et la console.
+
 L'offre affichée ne réserve rien. Entre la lecture de la page et l'envoi, la chambre peut partir : `BookRoom` revérifie tout.
 
 ## Un port
@@ -98,7 +100,7 @@ L'heure est une ressource extérieure. Un port `Clock` serait logique, mais il e
 - En production, Symfony fournit l'horloge.
 - Dans les tests du métier, [FixedClock](../../tests/Support/Memory/FixedClock.php) donne l'heure choisie par le test. Le `MockClock` de Symfony aurait marché, mais il aurait chargé Symfony.
 
-L'horloge s'arrête aux cas d'usage. Le domaine reçoit un instant en argument ([fiche 2](02-le-domaine.md#un-objet-qui-se-protège)).
+Les cas d'usage lisent l'horloge, et la page d'une réservation aussi, pour savoir si l'annulation est encore permise. Le domaine, lui, ne la connaît pas : il reçoit un instant en argument ([fiche 2](02-le-domaine.md#un-objet-qui-se-protège)).
 
 ## Qui relie un port à son adaptateur ?
 

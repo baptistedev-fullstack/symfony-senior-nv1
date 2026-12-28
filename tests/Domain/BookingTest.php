@@ -111,6 +111,16 @@ final class BookingTest extends TestCase
         }
     }
 
+    public function testTooLateToCancelStartsRightAfterTheDeadline(): void
+    {
+        $booking = self::confirm();
+
+        self::assertFalse($booking->isTooLateToCancel(self::paris('2027-03-10 15:00:00')));
+        // Les instants sont comptés à la seconde, comme dans cancel().
+        self::assertFalse($booking->isTooLateToCancel(self::paris('2027-03-10 15:00:00.9')));
+        self::assertTrue($booking->isTooLateToCancel(self::paris('2027-03-10 15:00:01')));
+    }
+
     public function testDeadlineIsAt15ParisTimeAcrossDaylightSaving(): void
     {
         // Le changement d'heure a lieu le 28 mars 2027 : le 27, Paris est encore à UTC+1.

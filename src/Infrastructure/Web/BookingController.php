@@ -17,6 +17,7 @@ use App\Infrastructure\Formats;
 use App\Infrastructure\RefusalMessages;
 use App\Infrastructure\Web\Form\BookingType;
 use App\Infrastructure\Web\Form\SearchType;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -33,6 +34,7 @@ final class BookingController extends AbstractController
         private readonly ViewBooking $viewBooking,
         private readonly CancelBooking $cancelBooking,
         private readonly FormFactoryInterface $forms,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -152,6 +154,7 @@ final class BookingController extends AbstractController
         return $this->page('booking.html.twig', [
             'booking' => $booking,
             'reference' => Formats::reference($booking->reference),
+            'tooLateToCancel' => $booking->isTooLateToCancel($this->clock->now()),
             'error' => $error,
         ], null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
     }

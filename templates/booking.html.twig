@@ -23,11 +23,17 @@
     {% if booking.isCancelled %}
         <p role="status">Cette réservation est annulée.</p>
     {% else %}
-        <p>Gardez cette adresse : elle permet de revoir et d’annuler la réservation. Ne la partagez pas.</p>
-        <p>Annulation possible jusqu’au {{ booking.cancellationDeadline|format_datetime(pattern="d MMMM y 'à' HH 'h'", timezone='Europe/Paris') }}, heure de Paris.</p>
-        <form method="post" action="{{ path('app_booking_cancel', {reference: reference}) }}">
-            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
-            <button type="submit">Annuler la réservation</button>
-        </form>
+        {% set deadline = booking.cancellationDeadline|format_datetime(pattern="d MMMM y 'à' HH 'h'", timezone='Europe/Paris') %}
+        {% if tooLateToCancel %}
+            <p>Gardez cette adresse : elle permet de revoir la réservation. Ne la partagez pas.</p>
+            <p>L’annulation n’est plus possible : la limite était le {{ deadline }}, heure de Paris.</p>
+        {% else %}
+            <p>Gardez cette adresse : elle permet de revoir et d’annuler la réservation. Ne la partagez pas.</p>
+            <p>Annulation possible jusqu’au {{ deadline }}, heure de Paris.</p>
+            <form method="post" action="{{ path('app_booking_cancel', {reference: reference}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                <button type="submit">Annuler la réservation</button>
+            </form>
+        {% endif %}
     {% endif %}
 {% endblock %}

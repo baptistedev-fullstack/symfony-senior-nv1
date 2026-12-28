@@ -30,6 +30,20 @@ public function overlaps(self $other): bool
 
 Les deux `<` stricts portent une règle : le jour du départ est libre pour une autre arrivée.
 
+### Une règle écrite trois fois
+
+**Le site n'appelle jamais `overlaps()`.** Seuls les tests et la version en mémoire s'en servent. En production, la même règle est réécrite deux fois, dans la langue de la base :
+
+| Où | Rôle |
+|---|---|
+| `Stay::overlaps()` | Dit la règle en PHP. Sert de référence aux tests |
+| La requête de `takenRooms()`, dans [DoctrineBookings](../../src/Infrastructure/Persistence/DoctrineBookings.php) | Trouve les chambres occupées |
+| La contrainte `EXCLUDE`, dans la [migration](../../src/Migrations/Version20261227231325.php) | Refuse un chevauchement, même entre deux demandes simultanées |
+
+Pourquoi ne pas appeler `overlaps()` partout ? Il faudrait charger toutes les réservations en PHP pour en garder quelques-unes : la base sait filtrer avant d'envoyer. Et même ainsi, deux demandes simultanées pourraient lire « libre » ensemble. Seule la base voit les deux.
+
+Le coût : changer la règle demande de changer les trois écritures. Un test surveille leur accord, `testEveryWritingOfTheOverlapRuleAgrees` de [BookingsContract](../../tests/Contract/BookingsContract.php). Il place un séjour de neuf façons par rapport à une réservation : avant, après, à cheval, dedans, autour, jour du départ compris. Les trois écritures doivent donner la même réponse.
+
 ## Les refus
 
 Quand une règle dit non, le métier lève une exception qui porte le nom de la règle. Voici celles d'un séjour demandé, dans `Stay` :
@@ -82,14 +96,15 @@ public function cancel(\DateTimeImmutable $now): void
         throw new AlreadyCancelled();
     }
 
-    $now = self::instant($now);
-    if ($now > $this->cancellationDeadline()) {
+    if ($this->isTooLateToCancel($now)) {
         throw new CancellationTooLate();
     }
 
-    $this->cancelledAt = $now;
+    $this->cancelledAt = self::instant($now);
 }
 ```
+
+La page de la réservation pose la même question, `isTooLateToCancel()`, pour montrer le bouton ou non. La limite n'est donc comparée qu'à un seul endroit.
 
 L'heure arrive **en argument**. Le métier ne la demande pas à l'ordinateur : sinon, un test sur « trop tard » devrait attendre le bon jour.
 
