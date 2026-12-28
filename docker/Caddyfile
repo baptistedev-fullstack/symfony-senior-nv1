@@ -16,9 +16,11 @@
 			resp_headers>Location delete
 			request>uri multi_regexp {
 				regexp \?.*$ ""
+				# Le site lit les adresses encodées (%2F pour une barre), mais n'en écrit aucune : tout est masqué.
+				regexp ^.*%.*$ /…
 				regexp (?i)(/reservations/)[^/]+ $1…
-				# Une référence seule, collée à la mauvaise place.
-				regexp (?i)([2-9a-hjkmnp-tv-z]{4}-?){4} …
+				# Une référence seule, collée à la mauvaise place. Les tirets sont acceptés n'importe où.
+				regexp (?i)([2-9a-hjkmnp-tv-z]-*){16} …
 			}
 		}
 	}

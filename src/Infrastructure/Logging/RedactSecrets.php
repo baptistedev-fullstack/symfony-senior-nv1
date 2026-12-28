@@ -17,9 +17,12 @@ final readonly class RedactSecrets
     private const PATTERNS = [
         // PostgreSQL recopie la ligne refusée, nom compris.
         '/DETAIL:.*/s' => 'DETAIL: …',
+        // Le site lit les adresses encodées (%2F pour une barre), mais n'en écrit aucune : le chemin entier est masqué.
+        '#(https?://[^/\s"]+)?/[^\s"]*%[0-9a-f]{2}[^\s"]*#i' => '$1/…',
         // Tout ce qui suit dans l'adresse, même une référence mal recopiée.
         '#(/reservations/)[^/?\#\s"]+#i' => '$1…',
-        '/(?<![0-9A-Z])(?:[2-9A-HJKMNP-TV-Z]{4}-?){3}[2-9A-HJKMNP-TV-Z]{4}(?![0-9A-Z])/i' => '…',
+        // Les tirets sont acceptés n'importe où.
+        '/(?<![0-9A-Z])(?:[2-9A-HJKMNP-TV-Z]-*){15}[2-9A-HJKMNP-TV-Z](?![0-9A-Z])/i' => '…',
     ];
 
     public function __invoke(LogRecord $record): LogRecord

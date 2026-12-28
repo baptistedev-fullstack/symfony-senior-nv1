@@ -57,8 +57,9 @@ verifier 'rien de superflu, de modifiable ni de factice' 'image examinée' "$(la
         ! touch "$chemin/essai" 2> /dev/null || echo "écriture possible : $chemin"
     done
     grep -rl construction-nv1 . | sed "s/^/valeur de construction : /"
-    # Le contrôle : la même recherche trouve ce qui doit être dans le cache.
-    [ -z "$(grep -rl HealthController var/cache/prod)" ] || echo "image examinée"
+    # Les mêmes commandes, là où elles doivent trouver et écrire : sans elles, ce silence ne prouverait rien.
+    [ -n "$(grep -rl HealthController var/cache/prod)" ] && [ -n "$(find config -type f -perm /400)" ] \
+        && touch /tmp/essai && echo "image examinée"
 ')"
 
 echo '== Refus de démarrer'
@@ -74,7 +75,10 @@ echo '== Démarrage'
 debut=$SECONDS
 demarrer
 echo "OK : base, migration, installation et site prêts en $((SECONDS - debut)) s"
-contient 'mode worker' '"worker_threads":' "$(dc logs app | grep 'FrankenPHP started')"
+# En mode classique, la même ligne annonce « "worker_threads":0 ».
+workers="$(dc logs app | sed -n 's/.*"worker_threads":\([0-9]*\).*/\1/p')"
+[ "${workers:-0}" -ge 1 ] || echec 'mode worker' "workers : ${workers:-aucune ligne au journal}"
+echo "OK : mode worker : $workers workers"
 contenu="SELECT (SELECT count(*) FROM doctrine_migration_versions), (SELECT count(*) FROM room_category), (SELECT count(*) FROM room)"
 attendu="$(find src/Migrations -name 'Version??????????????.php' | wc -l | tr -d ' ')|4|14"
 verifier 'migrations, catégories, chambres' "$attendu" "$(sql "$contenu")"
@@ -127,14 +131,21 @@ verifier 'annulation' "303 $adresse" "$statut $(entete Location)"
 verifier 'annulée en base' t "$(sql "SELECT cancelled_at IS NOT NULL FROM booking WHERE reference = '$(printf '%s' "$reference" | tr -d -)'")"
 annuler
 verifier 'seconde annulation' 422 "$statut"
+contient 'seconde annulation' 'déjà annulée' "$(cat "$dossier/corps")"
 
 echo '== Journaux'
 # Les cas où l'adresse fuirait : Referer, paramètres, référence mal placée, puis une vraie erreur de Symfony.
 demander "/inconnue?nom=$reference" --header "Referer: $site$adresse"
 demander "/$reference"
+encodee="$(printf '%s' "$reference" | od -An -v -tx1 | tr -d ' \n' | sed 's/../%&/g')"
+demander "/$encodee"
+verifier 'référence encodée hors de sa page' 404 "$statut"
+demander "/r/$(printf '%s' "$reference" | sed 's/-/%2D/g')"
 dc stop database > /dev/null 2>&1
 demander "$adresse" --header "Referer: $site$adresse"
 verifier 'base arrêtée' 500 "$statut"
+demander "/reservations%2F$reference"
+verifier 'barre encodée : la page de réservation est bien demandée' 500 "$statut"
 dc logs --no-color >> "$dossier/journaux"
 # D'abord la preuve que ces requêtes sont au journal, sous leur forme masquée.
 acces() { # méthode, adresse masquée, statut
@@ -145,10 +156,14 @@ acces GET '/reservations/…' 200
 acces POST '/reservations/…/annuler' 303
 acces POST '/reserver/double' 303
 acces GET '/inconnue' 404
-acces GET '/…' 404
+verifier 'journal de Caddy : adresses inconnues qui portent la référence, masquées en entier' 3 \
+    "$(grep '"uri":"/…"' "$dossier/journaux" | grep -c '"status":404')"
 acces GET '/reservations/…' 500
-contient 'journal de Symfony, écrit à cause de l’erreur' '/reservations/…","method":"GET"' "$(grep 'Matched route' "$dossier/journaux" || true)"
-for secret in "$reference" "$(printf '%s' "$reference" | tr -d -)" "$nom" Zéphyrine 'Z\u00e9phyrine' Referer '"Location"' personnes=; do
+acces GET '/…' 500
+symfony="$(grep 'Matched route' "$dossier/journaux" || true)"
+contient 'journal de Symfony, écrit à cause de l’erreur' "$site/reservations/…\",\"method\":\"GET\"" "$symfony"
+contient 'journal de Symfony, barre encodée' "$site/…\",\"method\":\"GET\"" "$symfony"
+for secret in "$reference" "$encodee" "$(printf '%s' "$reference" | tr -d -)" "$nom" Zéphyrine 'Z\u00e9phyrine' Referer '"Location"' personnes=; do
     ! grep -qiF -- "$secret" "$dossier/journaux" || echec "« $secret » est dans les journaux" "$(grep -iF -m 1 -- "$secret" "$dossier/journaux")"
 done
 echo "OK : ni référence, ni nom, ni Referer, ni Location, ni paramètres dans $(wc -l < "$dossier/journaux" | tr -d ' ') lignes"

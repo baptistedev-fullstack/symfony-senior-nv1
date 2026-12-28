@@ -17,19 +17,24 @@ journal_contient() { # texte : nombre de lignes du journal de PostgreSQL
 
 # Sans aide, les premières demandes finissent en quelques millisecondes et les suivantes voient déjà la suite prise.
 # SHARE laisse lire la table mais retient les écritures : les demandes trouvent la suite libre, s'accumulent, puis partent
-# ensemble. Quatre au moins, car FrankenPHP lance deux workers par processeur.
+# ensemble. FrankenPHP lance deux workers par processeur, quatre au moins : une demande attend alors « booking », une autre
+# la fin de sa transaction, et deux la chambre. Seules les tables en jeu comptent, pas les compteurs de « cache_items ».
 # Pendant l'attente, une seule doit être sur le point d'écrire : les autres attendent le verrou de la chambre (FOR UPDATE).
 # Sans lui, l'interblocage ne survient qu'à certaines courses ; ce compte, lui, le voit à chaque fois.
 retenir_les_ecritures() {
     sql "SET statement_timeout = '30s';
         DO \$\$ DECLARE ecrivent int; BEGIN
             LOCK TABLE booking IN SHARE MODE;
-            WHILE (SELECT count(*) FROM pg_locks WHERE NOT granted) < 4 LOOP PERFORM pg_sleep(0.02); END LOOP;
+            WHILE (SELECT count(*) < 3 OR count(*) FILTER (WHERE relation = 'booking'::regclass) = 0 FROM pg_locks
+                WHERE NOT granted AND relation IN ('booking'::regclass, 'room'::regclass)) LOOP PERFORM pg_sleep(0.02); END LOOP;
             PERFORM pg_sleep(0.2);
             SELECT count(*) INTO ecrivent FROM pg_locks WHERE NOT granted AND relation = 'booking'::regclass;
             IF ecrivent <> 1 THEN RAISE EXCEPTION '% demandes écrivent en même temps, 1 attendue', ecrivent; END IF;
         END \$\$"
 }
+
+# Avant la retenue, qui ne dure que 30 s : une machine neuve n'a pas encore l'image.
+docker image inspect "$k6" > /dev/null 2>&1 || docker pull --quiet "$k6" || echec 'l’image de k6 n’a pas pu être téléchargée'
 
 demarrer
 echo "Site prêt en $SECONDS s."
