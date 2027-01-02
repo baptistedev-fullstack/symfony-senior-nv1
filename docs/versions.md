@@ -21,6 +21,8 @@ Les versions de ce niveau. [DocsConsistencyTest](../tests/Docs/DocsConsistencyTe
 
 **Un paquet du système n'a pas de version figée : `linux-libc-dev`.** Il vient de l'image de base et contient des fichiers du noyau Linux, utiles à la compilation. Des failles y ont été corrigées après la construction de cette image. L'étape `production` installe donc la version la plus récente, celle du jour de la construction. La ligne est à retirer quand une image de base plus récente contient la correction.
 
+**Des failles connues restent dans l'image de PostgreSQL.** Relevé du 2 janvier 2027, avec Trivy : des failles graves y sont signalées, alors que c'est la version la plus récente de cette image. Pour PostgreSQL, presque toutes viennent de `gosu`, un petit outil qui ne sert qu'au démarrage. Il faut attendre que leurs auteurs publient une image corrigée, puis la mettre à jour ici.
+
 ## Images épinglées par empreinte
 
 Une étiquette comme `postgres:16-alpine` peut être déplacée : le même nom donnerait un jour une autre image. Une **empreinte** (*digest*, `sha256:…`) désigne une image précise, pour toujours. Le tableau donne le début de chacune.
@@ -28,7 +30,7 @@ Une étiquette comme `postgres:16-alpine` peut être déplacée : le même nom d
 | Étiquette d'origine | Début de l'empreinte | Rôle | Où |
 |---|---|---|---|
 | `dunglas/frankenphp:1.14.3-php8.5-trixie` | `844173728f93` | La base du site | [Dockerfile](../Dockerfile) |
-| `postgres:16-alpine` | `20edbde7749f` | La base de données | [compose.yaml](../compose.yaml), [compose.prod.yaml](../compose.prod.yaml) |
+| `postgres:16-alpine` | `e7642ac3e515` | La base de données | [compose.yaml](../compose.yaml), [compose.prod.yaml](../compose.prod.yaml) |
 | `grafana/k6:2.4.0` | `d41bb79cd8de` | Les 50 demandes simultanées | [verifier-course.sh](../tests/verifier-course.sh) |
 | `aquasec/trivy:0.77.0` | `6c905f47039c` | La recherche de failles | [scanner-image.sh](../tests/scanner-image.sh) |
 | `registry:3.1.5` | `b16f50434f3f` | Un registre local, pour essayer l'envoi | [verifier-envoi.sh](../tests/verifier-envoi.sh) |
@@ -63,20 +65,20 @@ Les actions de la CI sont épinglées de la même façon, par l'empreinte de leu
 | `doctrine/doctrine-migrations-bundle` | 4.0.1 | Les migrations |
 | `doctrine/orm` | 3.8.0 | Le lien entre les classes `…Record` et les tables |
 | `psr/clock` | 1.0.0 | L'interface standard de l'horloge, la seule bibliothèque que nomme `Application` |
-| `symfony/clock` | v8.2.0 | L'horloge fournie en production |
-| `symfony/console` | v8.2.2 | Les commandes |
-| `symfony/dotenv` | v8.2.2 | La lecture de `.env` |
+| `symfony/clock` | v8.2.3 | L'horloge fournie en production |
+| `symfony/console` | v8.2.3 | Les commandes |
+| `symfony/dotenv` | v8.2.3 | La lecture de `.env` |
 | `symfony/flex` | v2.12.0 | Les recettes, à l'installation d'un paquet |
-| `symfony/form` | v8.2.2 | Les formulaires |
-| `symfony/framework-bundle` | v8.2.2 | Le cœur du framework |
+| `symfony/form` | v8.2.3 | Les formulaires |
+| `symfony/framework-bundle` | v8.2.3 | Le cœur du framework |
 | `symfony/monolog-bundle` | v4.1.0 | Les journaux |
-| `symfony/rate-limiter` | v8.2.1 | La limite d'envois |
+| `symfony/rate-limiter` | v8.2.3 | La limite d'envois |
 | `symfony/runtime` | v8.2.1 | Le lancement de l'application |
 | `symfony/security-csrf` | v8.2.0 | La protection contre les formulaires d'un autre site |
-| `symfony/translation` | v8.2.2 | Les messages de Symfony en français |
-| `symfony/twig-bundle` | v8.2.1 | Les pages |
-| `symfony/validator` | v8.2.2 | La forme de la saisie |
-| `symfony/yaml` | v8.2.2 | La lecture de la configuration |
+| `symfony/translation` | v8.2.3 | Les messages de Symfony en français |
+| `symfony/twig-bundle` | v8.2.3 | Les pages |
+| `symfony/validator` | v8.2.3 | La forme de la saisie |
+| `symfony/yaml` | v8.2.3 | La lecture de la configuration |
 | `twig/extra-bundle` | v3.32.0 | Branche les extensions de Twig |
 | `twig/intl-extra` | v3.32.0 | Les dates et les prix en français |
 
@@ -88,15 +90,15 @@ Ils ne sont pas dans l'image de production.
 |---|---|---|
 | `dama/doctrine-test-bundle` | v8.8.0 | Annule après chaque test ce qu'il a écrit en base |
 | `deptrac/deptrac` | 4.7.3 | Les règles de dépendance |
-| `friendsofphp/php-cs-fixer` | v3.95.33 | Le style du code |
+| `friendsofphp/php-cs-fixer` | v3.96.2 | Le style du code |
 | `infection/infection` | 0.35.16 | Le test de mutation |
 | `phpstan/extension-installer` | 1.4.4 | Branche les extensions de PHPStan |
 | `phpstan/phpstan` | 2.4.1 | Cherche des erreurs sans exécuter le code |
 | `phpstan/phpstan-doctrine` | 2.1.10 | PHPStan et Doctrine |
 | `phpstan/phpstan-symfony` | 2.1.3 | PHPStan et Symfony |
-| `phpunit/phpunit` | 13.5.6 | Les tests |
-| `symfony/browser-kit` | v8.2.2 | Simule un navigateur dans un test |
-| `symfony/css-selector` | v8.2.1 | Trouve un élément d'une page dans un test |
+| `phpunit/phpunit` | 13.5.7 | Les tests |
+| `symfony/browser-kit` | v8.2.3 | Simule un navigateur dans un test |
+| `symfony/css-selector` | v8.2.3 | Trouve un élément d'une page dans un test |
 | `symfony/maker-bundle` | 1.68.0 | Les générateurs de code |
 | `symfony/phpunit-bridge` | v8.2.1 | Les outils de test de Symfony |
-| `symfony/process` | v8.2.2 | Lance les processus du test de la course |
+| `symfony/process` | v8.2.3 | Lance les processus du test de la course |
